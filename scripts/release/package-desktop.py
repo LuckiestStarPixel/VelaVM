@@ -5,33 +5,33 @@
         --guest-tools DIR [--lib FILE_OR_DIR]... [--notices GROUP=DIR]... [--group-source GROUP=URL]... [--source-reference URL] [--zip] [--appimage TOOLS]
         [--onefile]
 
-OUT/                    lighttouch[.exe]; Linux also gets LightTouch, a launcher that puts lib/ on the library path
+OUT/                    touchbox[.exe]; Linux also gets TouchBox, a launcher that puts lib/ on the library path
 OUT/resources/          the engine, firmwarekit, the USB bridge, guest-tools/ (and on Windows, every --lib DLL)
 OUT/lib/                (Linux) the --lib shared libraries the engine and the USB bridge need
 OUT/resources/licenses/ frontend/ and firmware/ (stage-notices.py for the app and firmwarekit on this target),
                         plus each --notices GROUP (engine, usb), copied with a manifest.json in the schema
-                        lighttouch_model::notices reads; its source link is --group-source, else
-                        --source-reference (LightTouch's)
+                        touchbox_model::notices reads; its source link is --group-source, else
+                        --source-reference (TouchBox's)
 
-macOS (run on a Mac; OUT is LightTouch.app): the app in Contents/MacOS, the resources in Contents/Resources, and the
+macOS (run on a Mac; OUT is TouchBox.app): the app in Contents/MacOS, the resources in Contents/Resources, and the
 non-system dylibs the engine and the USB bridge load (Homebrew's, or @rpath ones beside the binary they came from, like
 the LightTouchMac bridge's libimobiledevice) copied into Contents/Frameworks with their install names rewritten; each one's licence files from its Homebrew keg join the engine group's notices. The bundle is signed
 ad hoc.
 
 The binaries are built beforehand: the app and firmwarekit with `cargo build --release` (packaged builds use
---features lighttouch-services/vendored-openssl, so the app needs no system OpenSSL), the engine with qemu-ios's
+--features touchbox-services/vendored-openssl, so the app needs no system OpenSSL), the engine with qemu-ios's
 contrib/portable scripts, the USB bridge with its own build (scripts/release/build-desktop-linux.sh builds the Linux app
 against glibc 2.31). --zip also writes OUT.zip. --onefile (Windows) also writes OUT.exe, the app carrying its resources:
-the resources folder zipped and appended to lighttouch.exe with a trailer (offset, length, SHA-256, magic) that
-lighttouch_core::bundle reads to unpack it at each version's first start. --appimage (Linux) also writes OUT.AppImage: an AppDir with the app in
-usr/bin, the resources in usr/lib/lighttouch and the libraries in usr/lib, sealed by Linux/packaging/seal-appimage.py
+the resources folder zipped and appended to touchbox.exe with a trailer (offset, length, SHA-256, magic) that
+touchbox_core::bundle reads to unpack it at each version's first start. --appimage (Linux) also writes OUT.AppImage: an AppDir with the app in
+usr/bin, the resources in usr/lib/touchbox and the libraries in usr/lib, sealed by Linux/packaging/seal-appimage.py
 with the pinned appimagetool and runtime in TOOLS.
 """
 import argparse, hashlib, io, json, os, re, shutil, struct, subprocess, sys, zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-ICONS = REPO / "crates/lighttouch/assets/icon"  # art/icon/make-icons.py
+ICONS = REPO / "crates/touchbox/assets/icon"  # art/icon/make-icons.py
 NAME = re.compile(r"[A-Za-z0-9._-]+")  # what the licence page accepts in a notice path
 TRIPLES = {"linux": "x86_64-unknown-linux-gnu", "windows": "x86_64-pc-windows-gnu", "macos": "aarch64-apple-darwin"}
 INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
@@ -39,13 +39,13 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>lighttouch</string>
+	<string>touchbox</string>
 	<key>CFBundleIconFile</key>
-	<string>lighttouch</string>
+	<string>touchbox</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.lighttouch.LightTouch</string>
+	<string>org.touchbox.TouchBox</string>
 	<key>CFBundleName</key>
-	<string>LightTouch</string>
+	<string>TouchBox</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -63,24 +63,24 @@ APPRUN = """#!/bin/sh
 # The bundled libraries (libfdt, libimobiledevice) come after the system's; resources are found beside usr/bin.
 APPDIR=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$APPDIR/usr/bin/lighttouch" "$@"
+exec "$APPDIR/usr/bin/touchbox" "$@"
 """
 DESKTOP = """[Desktop Entry]
 Type=Application
-Name=LightTouch
+Name=TouchBox
 Comment=Run iPod touch and iPhone systems from an IPSW
 Exec=AppRun
-Icon=lighttouch
+Icon=touchbox
 Terminal=false
 Categories=System;Emulator;
 StartupNotify=true
-StartupWMClass=org.lighttouch.LightTouch
+StartupWMClass=org.touchbox.TouchBox
 """
 LAUNCHER = """#!/bin/sh
 # Puts the bundled libraries (libfdt, libimobiledevice) after the system's on the library path.
 HERE=$(dirname "$(readlink -f "$0")")
 export LD_LIBRARY_PATH="$HERE/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-exec "$HERE/lighttouch" "$@"
+exec "$HERE/touchbox" "$@"
 """
 
 
@@ -129,11 +129,11 @@ def main():
     if args.out.exists():
         shutil.rmtree(args.out)
     res = args.out / ("Contents/Resources" if macos else "resources")
-    copy(args.app, args.out / ("Contents/MacOS/lighttouch" if macos else f"lighttouch{exe}"), 0o755)
+    copy(args.app, args.out / ("Contents/MacOS/touchbox" if macos else f"touchbox{exe}"), 0o755)
     copy(args.firmwarekit, res / f"firmwarekit{exe}", 0o755)
     engine = {"windows": "libqemu-arm.dll", "macos": "libqemu-arm.dylib"}.get(args.os, "libqemu-arm.so")
     copy(args.engine, res / engine)
-    copy(args.usbmuxd, res / ("lighttouch-usbmuxd.exe" if windows else "usbmuxd-qemu"), 0o755)
+    copy(args.usbmuxd, res / ("touchbox-usbmuxd.exe" if windows else "usbmuxd-qemu"), 0o755)
     shutil.copytree(args.guest_tools, res / "guest-tools")
     libs = res if windows else args.out / ("Contents/Frameworks" if macos else "lib")
     given_from = {}
@@ -149,7 +149,7 @@ def main():
     if macos:
         version = re.search(r'^version = "(.+)"', (REPO / "Cargo.toml").read_text(), re.M).group(1)
         (args.out / "Contents/Info.plist").write_text(INFO_PLIST.replace("VERSION", version))
-        copy(ICONS / "lighttouch.icns", res / "lighttouch.icns")
+        copy(ICONS / "touchbox.icns", res / "touchbox.icns")
         given = sorted(libs.iterdir()) if libs.is_dir() else []
         kegs = bundle_dylibs({res / engine: args.engine, res / "usbmuxd-qemu": args.usbmuxd,
                               **{f: given_from.get(f.name.lower(), f) for f in given}}, libs)
@@ -159,15 +159,15 @@ def main():
                 i = real.parts.index("Cellar")
                 kegs = sorted(set(kegs) | {(real.parts[i + 1], Path(*real.parts[: i + 3]))})
     elif windows:
-        check_imports([args.out / "lighttouch.exe", *res.glob("*.exe"), *res.glob("*.dll")])
+        check_imports([args.out / "touchbox.exe", *res.glob("*.exe"), *res.glob("*.dll")])
     else:
-        (args.out / "LightTouch").write_text(LAUNCHER)
-        (args.out / "LightTouch").chmod(0o755)
+        (args.out / "TouchBox").write_text(LAUNCHER)
+        (args.out / "TouchBox").chmod(0o755)
 
     licenses = res / "licenses"
-    stage = REPO / "crates/lighttouch-firmware/stage-notices.py"
-    for group, package, features in [("frontend", "lighttouch", "lighttouch-services/vendored-openssl"),
-                                     ("firmware", "lighttouch-firmware", "")]:
+    stage = REPO / "crates/touchbox-firmware/stage-notices.py"
+    for group, package, features in [("frontend", "touchbox", "touchbox-services/vendored-openssl"),
+                                     ("firmware", "touchbox-firmware", "")]:
         command = [sys.executable, str(stage), str(licenses / group), "--package", package,
                    "--target", TRIPLES[args.os], "--source-reference", args.source_reference]
         subprocess.run(command + (["--features", features] if features else []), check=True)
@@ -210,7 +210,7 @@ def main():
     if args.onefile:
         if not windows:
             raise SystemExit("package-desktop: --onefile is for Windows")
-        print(onefile(args.out / "lighttouch.exe", res, args.out.parent / (args.out.name + ".exe")))
+        print(onefile(args.out / "touchbox.exe", res, args.out.parent / (args.out.name + ".exe")))
     if args.appimage:
         if windows:
             raise SystemExit("package-desktop: --appimage is for Linux")
@@ -218,7 +218,7 @@ def main():
     print(args.out)
 
 
-ONEFILE_MAGIC = b"LTRES01\0"  # lighttouch_core::bundle
+ONEFILE_MAGIC = b"LTRES01\0"  # touchbox_core::bundle
 
 
 def onefile(app, resources, target):
@@ -327,9 +327,9 @@ def appimage(out, tools):
     work = out.parent / (out.name + ".appimage-work")
     if work.exists():
         shutil.rmtree(work)
-    appdir = work / "LightTouch.AppDir"
-    copy(out / "lighttouch", appdir / "usr/bin/lighttouch", 0o755)
-    shutil.copytree(out / "resources", appdir / "usr/lib/lighttouch")
+    appdir = work / "TouchBox.AppDir"
+    copy(out / "touchbox", appdir / "usr/bin/touchbox", 0o755)
+    shutil.copytree(out / "resources", appdir / "usr/lib/touchbox")
     if (out / "lib").is_dir():
         for f in (out / "lib").iterdir():
             copy(f, appdir / "usr/lib" / f.name)
@@ -337,8 +337,8 @@ def appimage(out, tools):
     (appdir / "AppRun").chmod(0o755)
     # Named for the window's app id, which GNOME on Wayland matches to a desktop entry for the window's icon once
     # the AppImage is added to the app menu (AppImageLauncher, Gear Lever); StartupWMClass covers a renamed copy.
-    (appdir / "org.lighttouch.LightTouch.desktop").write_text(DESKTOP)
-    copy(ICONS / "lighttouch.png", appdir / "lighttouch.png")
+    (appdir / "org.touchbox.TouchBox.desktop").write_text(DESKTOP)
+    copy(ICONS / "touchbox.png", appdir / "touchbox.png")
     files = {str(f.relative_to(appdir)): hashlib.sha256(f.read_bytes()).hexdigest()
              for f in sorted(appdir.rglob("*")) if f.is_file()}
     (appdir / "runtime-manifest.json").write_text(json.dumps({"schema": 1, "files": files}, indent=2) + "\n")

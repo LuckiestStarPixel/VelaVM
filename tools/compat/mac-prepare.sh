@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Prepare an upstream-made base for a catalog id: prep.sh ID IPSW_URL
 set -e
-cd ~/Documents/LightTouch-Compat
+cd ~/Documents/TouchBox-Compat
 ID=$1; URL=$2
 if [ ! -d app/"Light Touch.app" ]; then
   mkdir -p app && cd app

@@ -84,10 +84,10 @@ def main():
 
     for package in ([] if reuse else packages):
         tree = sources / package['directory']
-        if package['name'] == 'libimobiledevice' and not (tree / '.lighttouch-ssl-patch').exists():
+        if package['name'] == 'libimobiledevice' and not (tree / '.touchbox-ssl-patch').exists():
             with (APP / 'build-support/patches/libimobiledevice-sslv3-ios1.patch').open('rb') as stream:
                 subprocess.run(['patch', '-p1'], cwd=tree, stdin=stream, check=True)
-            (tree / '.lighttouch-ssl-patch').touch()
+            (tree / '.touchbox-ssl-patch').touch()
         if not (tree / 'Makefile').exists():
             options = ['--prefix=' + str(prefix), '--libdir=' + str(prefix / 'lib'), '--enable-shared', '--disable-static']
             if package['name'] in ('libplist', 'libimobiledevice'):
@@ -102,14 +102,14 @@ def main():
     actual = subprocess.check_output(['git', '-C', str(daemon), 'rev-parse', 'HEAD'], text=True).strip()
     if actual != DAEMON:
         raise RuntimeError('Unexpected QEMU usbmuxd source revision')
-    if not (daemon / '.lighttouch-linux-standard-headers').exists():
+    if not (daemon / '.touchbox-linux-standard-headers').exists():
         with (APP / 'Linux/packaging/patches/usbmuxd-linux-standard-headers.patch').open('rb') as stream:
             subprocess.run(['patch', '-p1'], cwd=daemon, stdin=stream, check=True)
-        (daemon / '.lighttouch-linux-standard-headers').touch()
-    if not (daemon / '.lighttouch-private-qemu-config').exists():
+        (daemon / '.touchbox-linux-standard-headers').touch()
+    if not (daemon / '.touchbox-private-qemu-config').exists():
         with (APP / 'Linux/packaging/patches/usbmuxd-private-qemu-config.patch').open('rb') as stream:
             subprocess.run(['patch', '-p1'], cwd=daemon, stdin=stream, check=True)
-        (daemon / '.lighttouch-private-qemu-config').touch()
+        (daemon / '.touchbox-private-qemu-config').touch()
     if not (daemon / 'configure').exists():
         run(['./autogen.sh'], daemon)
     if not (daemon / 'Makefile').exists():

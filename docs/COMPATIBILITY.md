@@ -1,6 +1,6 @@
 # Compatibility runs
 
-Which devices and iOS versions start on LightTouch, and how far they get. [`tools/compat/compat.py`](../tools/compat/compat.py)
+Which devices and iOS versions start on TouchBox, and how far they get. [`tools/compat/compat.py`](../tools/compat/compat.py)
 boots a fresh device for one catalog firmware (`n81ap-10B500` and so on), presses Home once iOS has had
 time to start, asks the guest tools which app is in front, shuts down, and records how far it got. It runs
 the same way on headless Linux and on an Android phone; Linux is the fast loop, the phone confirms.
@@ -13,7 +13,7 @@ Each level needs the ones before it.
 | --- | --- |
 | `admitted` | the engine accepted the prepared base and started |
 | `lit` | the guest drew its first lit frame (iBoot or the kernel got as far as the display) |
-| `tools` | LightTouch's guest tools loaded (`guest package … judged good` in the engine log) |
+| `tools` | TouchBox's guest tools loaded (`guest package … judged good` in the engine log) |
 | `ui` | an app is in front: SpringBoard, or Setup on a base that was not set up (Android: the guest screen is lit and not just the Apple logo) |
 | `clean` | iOS shut down cleanly when asked |
 
@@ -27,7 +27,7 @@ never boots the kernel, and the screen stays white (rechecked 2026-11-01 on engi
 ## Running
 
 The runner predates the Rust desktop app: it still drives the removed Linux frontend and adds devices by importing
-prepared `.itbase` bases, which neither app does any more. It needs porting to `lighttouch prepare` and `lighttouch
+prepared `.itbase` bases, which neither app does any more. It needs porting to `touchbox prepare` and `touchbox
 run` (and Android's own preparation) before it runs again; the results below were recorded with it.
 
 ```sh
@@ -37,7 +37,7 @@ ANDROID_SERIAL=... python3 tools/compat/compat.py android n81ap-10B500
 python3 tools/compat/compat.py table                   # newest result per firmware and host
 ```
 
-- Bases: `~/Documents/LightTouch-Development/compat/bases/<id>.itbase` (Light Touch for Mac's packed
+- Bases: `~/Documents/TouchBox-Development/compat/bases/<id>.itbase` (Light Touch for Mac's packed
   folder, or an `.itbase` archive); the iPod touch 2G also needs `bootrom.bin` there. `prepare` runs
   [`mac-prepare.sh`](../tools/compat/mac-prepare.sh) on the Mac: it downloads Light Touch for Mac's
   release and the IPSW (the catalog's link, then the Internet Archive), then `firmwarekit create` and
@@ -62,7 +62,7 @@ python3 tools/compat/compat.py table                   # newest result per firmw
 | n90ap-8C148 (iPhone 4) | 4.2.1 | Poco F3 | | | | lock screen with carrier signal; prepared on the phone in 186 s |
 | n81ap-10B500 (iPod touch 4G) | 6.1.6 | Linux (Ryzen 7 3700X) | clean | 21.1 | 76.9 | SpringBoard; Setup on a fresh base |
 | n81ap-10B500 (iPod touch 4G) | 6.1.6 | Poco F3 | clean | 6.1 | | lock screen after Setup; Start 4.6 s |
-| n90ap-10B329 (iPhone 4) | 6.1.3 | Linux (Ryzen 7 3700X) | clean | | | lock screen; prepared in 262 s (desktop `lighttouch prepare`); services: lockdown, no crash reports |
+| n90ap-10B329 (iPhone 4) | 6.1.3 | Linux (Ryzen 7 3700X) | clean | | | lock screen; prepared in 262 s (desktop `touchbox prepare`); services: lockdown, no crash reports |
 | k48ap-9B206 (iPad) | 5.1.1 | Linux (Ryzen 7 3700X) | clean | | | lock screen; prepared in 94 s; services: lockdown, no crash reports |
 | n45ap-4B1 (iPod touch 1G) | 1.1.5 | Linux (Ryzen 7 3700X) | lit | | | white screen (iBoot waits on its console), 2026-11-01 |
 

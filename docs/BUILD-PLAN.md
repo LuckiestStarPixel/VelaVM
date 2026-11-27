@@ -13,10 +13,10 @@ Scoped 2026-10-31 from the current scripts and the Un1box fork's CI. Nothing her
 
 ## Straighten out first (in order)
 
-1. **Linux release image**: `lighttouch-bullseye-collector08` exists only in local Docker (made with `docker commit`; its script was deleted in `c198b393`). Recreate it as a Dockerfile in the repo, publish to GHCR.
+1. **Linux release image**: `touchbox-bullseye-collector08` exists only in local Docker (made with `docker commit`; its script was deleted in `c198b393`). Recreate it as a Dockerfile in the repo, publish to GHCR.
 2. **Pinned inputs**: one versioned "inputs" GitHub release with a sha256 manifest and a `fetch-inputs.py`, for what CI can't rebuild: ANGLE, PGO profile, the MSYS2 packages behind the Windows sysroot, desktop notices, appimagetool, the macOS USB bridge. FFmpeg now needs the AAC encoder too (`--enable-encoder=aac`, for the AMC encoder): the Android and Linux dev prefixes and the bullseye `deps-full` were rebuilt in place on 2026-11-01 (old `libavcodec.a` kept as `.before-aacenc`); Windows and macOS build it from the archive with the flag.
 3. **Signing**: back up the keystore; add it as a secret.
-4. **No machine paths**: remove the `~/Documents/LightTouch-Development` defaults (`build.sh:33`, `build-release.sh:28-47`); add `scripts/build.env.example`; `build-deps.py` honours `LT_JOBS` instead of `-j2`; slirp joins the pinned deps instead of coming from a configured checkout.
+4. **No machine paths**: remove the `~/Documents/TouchBox-Development` defaults (`build.sh:33`, `build-release.sh:28-47`); add `scripts/build.env.example`; `build-deps.py` honours `LT_JOBS` instead of `-j2`; slirp joins the pinned deps instead of coming from a configured checkout.
 5. **Engine pin**: an `ENGINE_REF` file (qemu-ios SHA) used by `build.sh` and the release; drops the paired-tag requirement.
 6. **Versions in one place**: `rust-toolchain.toml` (1.99.1), NDK 28.2, JDK 17, Xcode 27.1.
 7. **One engine recipe**: four configure recipes today (`build.sh:60-73`, `contrib/portable/build-engine.py`, `Windows/tools/build-engine.sh`, `macOS/build-engine.py`); converge on `build-engine.py`. Fold `tools/perf/build-apk.sh` into `build.sh`.
@@ -44,11 +44,11 @@ PRs get the cheap checks (Gradle preflight, `cargo test`, `portable-tests`, `and
 
 | # | What | Today | Rust side | Removes | Effort |
 |---|---|---|---|---|---|
-| 1 | Android app-services helper | `lt_appservice.c` (1.2k lines) on libimobiledevice | `lighttouch-services` already has info, list, install, uninstall, crash log; needs syslog and an SSLv3 path for iPhone OS 1.x | libimobiledevice, libusbmuxd, libtatsu, curl stub for Android | S–M |
+| 1 | Android app-services helper | `lt_appservice.c` (1.2k lines) on libimobiledevice | `touchbox-services` already has info, list, install, uninstall, crash log; needs syslog and an SSLv3 path for iPhone OS 1.x | libimobiledevice, libusbmuxd, libtatsu, curl stub for Android | S–M |
 | 2 | QEMU usbmuxd daemon (all platforms) | C daemon + patches; Windows `Windows/usbmux/`; macOS borrowed from another app | client and pairing exist; the daemon side is new (`qemu-ios/docs/tcp-usb-protocol.md`) | `build-mobile-android.py` and its 7 C packages, Linux shared libs, Windows/macOS bridge builds | L |
-| 3 | Kotlin that mirrors Rust | ~1.25k lines: Legacy Store client, IPA preflight, firmware catalog, install queue, guest tools | `lighttouch-catalog`, `lighttouch-model` | duplicate logic | M–L, needs a JNI library pattern |
+| 3 | Kotlin that mirrors Rust | ~1.25k lines: Legacy Store client, IPA preflight, firmware catalog, install queue, guest tools | `touchbox-catalog`, `touchbox-model` | duplicate logic | M–L, needs a JNI library pattern |
 | 4 | Portable library and storage | `Storage.cpp`, `Library.cpp`, `NandDisk.hpp` (~2.8k lines) | `nand_disk.rs` already duplicates `NandDisk.hpp` | duplicated writers | L |
 
-Rust reaches Android today only as a program the app runs (firmwarekit as `libfirmwarekit.so`); items 1–2 fit that pattern. Add `-z max-page-size=16384` to that build before shipping more. Keep in C/C++: the JNI display path (`lighttouch_jni.cpp`, presenter headers), `Runtime.cpp` and `Network.cpp` (already shared), guest-side code, the engine.
+Rust reaches Android today only as a program the app runs (firmwarekit as `libfirmwarekit.so`); items 1–2 fit that pattern. Add `-z max-page-size=16384` to that build before shipping more. Keep in C/C++: the JNI display path (`touchbox_jni.cpp`, presenter headers), `Runtime.cpp` and `Network.cpp` (already shared), guest-side code, the engine.
 
 Suggested order: straighten-out items 1–6 → `android.yml` → item 1 (Rust app services) → `desktop.yml` and `guest.yml` → item 2 (Rust usbmuxd), which removes most remaining hand-built inputs.

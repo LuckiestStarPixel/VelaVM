@@ -71,7 +71,7 @@
     ]
   },
   "adaptation_reference": {
-    "url": "https://github.com/BerryPVZ/LightTouchWin",
+    "url": "https://github.com/BerryPVZ/TouchBoxWin",
     "revision": "7aecedc273f66d3a4aeeb27fee750629c6fffc3c",
     "license": "GPL-2.0-only",
     "files_sha256": {

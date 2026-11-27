@@ -6,7 +6,7 @@
 # Launch it by tapping its "LT Bench" icon; it runs once at launch and again on each tap, and
 # shows the best ns/op of each test on screen when done.
 set -euo pipefail
-PKG=org.lighttouch.android
+PKG=org.touchbox.android
 as() { adb shell "run-as $PKG sh -c '$1'"; }
 case "${1:-}" in
 install)
@@ -16,7 +16,7 @@ install)
     adb push -q "$2" /data/local/tmp/LTBench.ipa
     as "cp /data/local/tmp/LTBench.ipa files/LTBench.ipa"
     adb shell rm /data/local/tmp/LTBench.ipa
-    as "$lib/liblt_appservice.so install --socket /data/data/$PKG/$sock --ipa /data/data/$PKG/files/LTBench.ipa --bundle-id org.lighttouch.ltbench"
+    as "$lib/liblt_appservice.so install --socket /data/data/$PKG/$sock --ipa /data/data/$PKG/files/LTBench.ipa --bundle-id org.touchbox.ltbench"
     ;;
 results)
     as "cat files/logs/engine.log files/logs/engine.tail.1.log files/logs/engine.tail.log 2>/dev/null | grep -a ltbench" | tr -d '\r' | awk -v n="${2:-1}" '

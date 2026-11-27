@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""A/B game fps between installed LightTouch versions on one phone (ANDROID_SERIAL set).
+"""A/B game fps between installed TouchBox versions on one phone (ANDROID_SERIAL set).
 usage: versionab.py OUTDIR GAME SECONDS ROUNDS PKG_A PKG_B [PKG...]
-Each PKG is an installed package (version-apk.sh builds org.lighttouch.android.vXYZ) whose device has the game.
+Each PKG is an installed package (version-apk.sh builds org.touchbox.android.vXYZ) whose device has the game.
 Round r runs every package once, the order reversed every other round (A B, B A, ...), so a phone warming up
 over the session doesn't favour one side. Each run starts the guest, runs fcbench.py's GAME preset with a per-second
 fps series, saves the screen (OUTDIR/rN-PKG.png: check it measured the game), then shuts the guest down, so only one
@@ -21,7 +21,7 @@ def stop(pkg):  # Home, then shut the guest down through the app, as a user woul
     env = dict(os.environ, LT_PKG=pkg)
     code = (f"import sys, time\nsys.argv = ['x']\n__file__ = {os.path.join(D, 'inappfps.py')!r}\n" +
             open(os.path.join(D, "inappfps.py")).read().split("ap = argparse")[0] +
-            "\nsh('am', 'start', '-n', f'{PKG}/org.lighttouch.android.MainActivity'); time.sleep(2)\n"
+            "\nsh('am', 'start', '-n', f'{PKG}/org.touchbox.android.MainActivity'); time.sleep(2)\n"
             # iOS Home first: the game goes to the background and saves, so the next run opens to the same screens
             "home(); time.sleep(5)\nstop()\n"
             "for _ in range(60):\n    time.sleep(2)\n    if state() == 'stopped': break\nprint('stopped:', state())\n")

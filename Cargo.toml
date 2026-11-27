@@ -1,14 +1,14 @@
-# One build for the LightTouch desktop app on Linux, Windows and macOS: `cargo build --release`.
+# One build for the TouchBox desktop app on Linux, Windows and macOS: `cargo build --release`.
 # See docs/DESKTOP.md for the layout and how to build, run and package it.
 [workspace]
 resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.0.14"
+version = "0.0.1"
 edition = "2024"
 license = "GPL-2.0-or-later"
-repository = "https://github.com/blake-lucas/LightTouch"
+repository = "https://github.com/LuckiestStarPixel/TouchBox"
 
 [profile.release]
 lto = "thin"

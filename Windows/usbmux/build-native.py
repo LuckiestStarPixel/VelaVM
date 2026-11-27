@@ -109,7 +109,7 @@ def main():
         daemon_objects.append(target)
     runtime = output / 'bin'
     runtime.mkdir()
-    run([CC, '-static-libgcc', '-o', runtime / 'lighttouch-usbmuxd.exe',
+    run([CC, '-static-libgcc', '-o', runtime / 'touchbox-usbmuxd.exe',
          *daemon_objects, '-L', prefix / 'lib',
          *('-l' + name for name in pins['daemon']['link_libraries'])])
 

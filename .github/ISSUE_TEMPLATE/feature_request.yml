@@ -1,5 +1,5 @@
 name: Idea
-description: Something LightTouch could do
+description: Something TouchBox could do
 labels: [enhancement]
 body:
   - type: textarea

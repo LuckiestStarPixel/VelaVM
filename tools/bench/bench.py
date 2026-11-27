@@ -8,9 +8,9 @@
   bench.py run     [MATRIX] --host desktop|android [--config ID ...] [--game BUNDLE ...] [--rounds N]
   bench.py report  RESULTS.json [...]       Markdown tables of one or more runs
 
-MATRIX defaults to matrix.json beside this script. Devices are prepared on the desktop (`lighttouch prepare --ipa`,
+MATRIX defaults to matrix.json beside this script. Devices are prepared on the desktop (`touchbox prepare --ipa`,
 games installed in seconds while the device is built) and kept in WORK/data; `run --host android` copies a device's
-record to the phone the first time (a debuggable LightTouch build: run-as, and the bench intents of BenchControl.kt).
+record to the phone the first time (a debuggable TouchBox build: run-as, and the bench intents of BenchControl.kt).
 
 One run boots each config once, unlocks it, then for each game: Home, launch by bundle ID (the guest agent),
 wait `settle` seconds, run the game's `steps` (taps/swipes in normalized guest coordinates), record the engine's
@@ -18,8 +18,8 @@ frame timeline for `measure` seconds, and check the game is still in front. Resu
 plus a Markdown table. Frame times are the engine's publish times on both hosts (the desktop CLI's frame events,
 the phone's frame timeline), so desktop and phone numbers mean the same thing.
 
-Environment: LT_BENCH_WORK (default ~/Documents/LightTouch-Development/bench), LT_BENCH_LIGHTTOUCH (the desktop
-`lighttouch` command, default WORK/lt-dev.sh), ANDROID_SERIAL, LT_PKG (default org.lighttouch.android),
+Environment: LT_BENCH_WORK (default ~/Documents/TouchBox-Development/bench), LT_BENCH_LIGHTTOUCH (the desktop
+`touchbox` command, default WORK/lt-dev.sh), ANDROID_SERIAL, LT_PKG (default org.touchbox.android),
 LT_BENCH_IPSW (folders searched for IPSWs, ':'-separated).
 """
 import argparse, datetime, json, os, re, shlex, socket, statistics, subprocess, sys, threading, time, queue
@@ -27,9 +27,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-WORK = Path(os.environ.get("LT_BENCH_WORK", Path.home() / "Documents/LightTouch-Development/bench"))
+WORK = Path(os.environ.get("LT_BENCH_WORK", Path.home() / "Documents/TouchBox-Development/bench"))
 LIGHTTOUCH = os.environ.get("LT_BENCH_LIGHTTOUCH", str(WORK / "lt-dev.sh"))
-PKG = os.environ.get("LT_PKG", "org.lighttouch.android")
+PKG = os.environ.get("LT_PKG", "org.touchbox.android")
 CATALOG = REPO / "Portable/firmware/firmware-catalog.json"
 DEVICES = WORK / "devices.json"  # firmware id (+ "-jb") -> {record, apps: [bundle], name}
 GUEST_FRONTMOST, GUEST_LAUNCH_APP, GUEST_LOCK_STATUS = 1, 11, 12
@@ -86,8 +86,8 @@ def fetch(args):
 
 def find_ipsw(entry):
     name = entry["source"]["url"].rsplit("/", 1)[-1]
-    dirs = os.environ.get("LT_BENCH_IPSW", f"{WORK}/ipsw:{Path.home()}/Documents/LightTouch-Development/ipsw:"
-                          f"{Path.home()}/Documents/LightTouch-Development/desktop/ipsw").split(":")
+    dirs = os.environ.get("LT_BENCH_IPSW", f"{WORK}/ipsw:{Path.home()}/Documents/TouchBox-Development/ipsw:"
+                          f"{Path.home()}/Documents/TouchBox-Development/desktop/ipsw").split(":")
     return next((Path(d) / name for d in dirs if (Path(d) / name).is_file()), None)
 
 
@@ -145,7 +145,7 @@ def selected(items, wanted, key):
 # ---- sessions ----------------------------------------------------------------------------------------------------
 
 class Desktop:
-    """`lighttouch run RECORD --control`: commands as JSON lines on stdin, events as JSON lines on stdout."""
+    """`touchbox run RECORD --control`: commands as JSON lines on stdin, events as JSON lines on stdout."""
     host = "desktop"
 
     def __init__(self, record, out):
@@ -236,7 +236,7 @@ class Desktop:
 
 
 class Android:
-    """The LightTouch app on a phone over ADB (debuggable build): BenchControl intents, answers on logcat."""
+    """The TouchBox app on a phone over ADB (debuggable build): BenchControl intents, answers on logcat."""
     host = "android"
 
     def __init__(self, record, out):
@@ -247,7 +247,7 @@ class Android:
         self.lines = queue.Queue()
         self.cat = subprocess.Popen(["adb", "logcat", "-v", "raw", "-s", "LTBench:I"], stdout=subprocess.PIPE, text=True)
         threading.Thread(target=lambda: [self.lines.put(l.strip()) for l in self.cat.stdout], daemon=True).start()
-        self.adb("shell", "am", "start", "-n", f"{PKG}/org.lighttouch.android.MainActivity")
+        self.adb("shell", "am", "start", "-n", f"{PKG}/org.touchbox.android.MainActivity")
         time.sleep(3)
         if self.cmd("status").startswith("state=running"):
             sys.exit("a guest is running in the app; stop it first")
@@ -264,8 +264,8 @@ class Android:
         while not self.lines.empty():
             self.lines.get()
         extra = f" --es arg {shlex.quote(arg)}" if arg else ""
-        self.adb("shell", f"am start --activity-single-top -n {PKG}/org.lighttouch.android.MainActivity "
-                          f"-a org.lighttouch.android.BENCH --es cmd {cmd}{extra} >/dev/null")
+        self.adb("shell", f"am start --activity-single-top -n {PKG}/org.touchbox.android.MainActivity "
+                          f"-a org.touchbox.android.BENCH --es cmd {cmd}{extra} >/dev/null")
         prefix = f"{cmd} {arg}".strip() + " -> "
         end = time.monotonic() + timeout
         while time.monotonic() < end:

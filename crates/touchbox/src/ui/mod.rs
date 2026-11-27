@@ -1,0 +1,857 @@
+//! The egui frontend. It only draws `touchbox_model::Model` and calls its methods; behaviour lives in the model so
+//! another toolkit could replace this module.
+mod controller;
+mod device_frame;
+mod devshot;
+mod fonts;
+mod fullscreen;
+mod guest;
+mod home;
+pub mod i18n;
+mod i18n_zh;
+pub mod icons;
+mod inspector;
+mod ipad_size;
+mod licenses;
+mod network;
+mod overlay;
+mod prepare;
+mod settings;
+mod setup;
+mod sidebar;
+mod store;
+pub mod theme;
+mod widgets;
+
+use eframe::egui::{self, Align2, Color32, CornerRadius, Frame, Margin, RichText, vec2};
+use touchbox_core::paths::{DataDirs, Resources, data_root};
+use touchbox_model::settings::{Style, Theme};
+use touchbox_model::{Finished, Model};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+use theme::Palette;
+use self::i18n::{tr, trf};
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Page {
+    Device,
+    Settings,
+    /// Open source licenses (from Settings).
+    Licenses,
+    /// Settings → Network.
+    Network,
+    /// Settings → iPad size (its unsaved measure is `App::ipad_size`).
+    IpadSize,
+    /// The frame inspector (the guest is paused; its state is `App::inspector`).
+    Inspector,
+    Setup(setup::Step),
+    /// Prepare from an IPSW (its step lives in `App::prepare`).
+    Prepare,
+    Store,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Dialog {
+    Stop,
+    Rename {
+        id: String,
+        name: String,
+    },
+    Delete {
+        id: String,
+        name: String,
+    },
+    /// What the headphones setting changes (from Settings).
+    Headphones,
+    /// The mouse and keyboard controls (the sidebar's ? button).
+    Controls,
+    /// The window was closed while a device is being prepared or added.
+    CloseWhileBusy,
+    /// Remove an installed app from the running device (from its store page).
+    RemoveApp {
+        bundle_id: String,
+        name: String,
+    },
+}
+
+pub struct App {
+    pub model: Model,
+    pub guest: guest::GuestView,
+    pub page: Page,
+    pub dialog: Option<Dialog>,
+    pub fullscreen: bool,
+    pub palette: Palette,
+    applied: Option<(Theme, bool, Style)>,
+    pub setup: setup::SetupState,
+    pub prepare: prepare::PrepareState,
+    pub licenses: licenses::LicenseState,
+    pub inspector: Option<inspector::InspectorState>,
+    pub controller: controller::ControllerUi,
+    pub ipad_size: ipad_size::IpadSizeState,
+    /// A note about the data folder, shown in Settings after it was changed (the move applies at the next start).
+    pub data_note: Option<String>,
+    /// The page drawn last and which way the new one slides in (+1 deeper, -1 back).
+    last_page: Option<Page>,
+    page_dir: f32,
+    /// When the window was minimized with the guest running (to resume on return).
+    paused_for_hidden: bool,
+    /// A Home press that releases itself (waking the screen).
+    pulse_release: Option<Instant>,
+    /// The window was closed with iOS running: close once it has shut down.
+    close_after_stop: bool,
+    /// Closing was confirmed during a preparation or import: close once it has cancelled.
+    close_after_task: bool,
+    dev_shot: Option<devshot::DevShot>,
+}
+
+/// The GPU the window draws with, read once the window has a GL context (or wgpu adapter).
+static GPU: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
+/// Open this run's app log (docs/LOGS.md) with what TouchBox and this computer are, and send panics to it too.
+fn start_logging() {
+    let dirs = DataDirs::new(data_root());
+    let mut header = format!(
+        "TouchBox {} (commit {}), desktop, {}\n",
+        env!("CARGO_PKG_VERSION"),
+        touchbox_core::COMMIT,
+        std::env::consts::OS
+    );
+    for (label, value) in touchbox_core::host::describe(&dirs.root) {
+        header.push_str(&format!("{label}: {value}\n"));
+    }
+    let t = touchbox_core::local_time();
+    header.push_str(&format!(
+        "Opened {:04}-{:02}-{:02} {:02}:{:02}:{:02}",
+        t.year, t.month, t.day, t.hour, t.minute, t.second
+    ));
+    if let Err(e) = touchbox_core::logs::start_app_log(&dirs.logs(), &header) {
+        eprintln!("TouchBox couldn't open its log in {}: {e}", dirs.logs().display());
+    }
+    let previous = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |info| {
+        let thread = std::thread::current();
+        touchbox_core::app_log!("PANIC in thread {}: {info}", thread.name().unwrap_or("?"));
+        previous(info);
+    }));
+}
+
+/// "Vendor Renderer (version)" from the window's GL context or wgpu adapter.
+fn gpu_name(cc: &eframe::CreationContext) -> Option<String> {
+    #[cfg(not(target_os = "macos"))]
+    if let Some(gl) = &cc.gl {
+        use eframe::glow::HasContext;
+        // SAFETY: the context is current while the app is created.
+        let (vendor, renderer, version) = unsafe {
+            (
+                gl.get_parameter_string(eframe::glow::VENDOR),
+                gl.get_parameter_string(eframe::glow::RENDERER),
+                gl.get_parameter_string(eframe::glow::VERSION),
+            )
+        };
+        return Some(trf!("{vendor} {renderer} (OpenGL {version})", vendor = vendor, renderer = renderer, version = version));
+    }
+    #[cfg(target_os = "macos")]
+    if let Some(state) = &cc.wgpu_render_state {
+        let info = state.adapter.get_info();
+        return Some(format!("{} ({:?}, {})", info.name, info.backend, info.driver_info));
+    }
+    None
+}
+
+pub fn run() -> eframe::Result {
+    start_logging();
+    let viewport = egui::ViewportBuilder::default()
+        .with_title(tr!("TouchBox"))
+        .with_app_id("org.touchbox.TouchBox")
+        .with_icon(
+            eframe::icon_data::from_png_bytes(include_bytes!("../../assets/icon/touchbox.png")).unwrap_or_default(),
+        )
+        .with_inner_size(devshot::window_size().unwrap_or([1120.0, 780.0]))
+        // The sidebar takes 268 points; narrower, the pages' cards get cramped.
+        .with_min_inner_size([880.0, 600.0])
+        // Unused, and on Windows winit panics when OLE won't register the drop target.
+        .with_drag_and_drop(false);
+    let options = eframe::NativeOptions {
+        viewport,
+        centered: true,
+        // Metal on macOS, where an OpenGL window is held to 60 Hz on ProMotion panels (Cargo.toml); OpenGL elsewhere.
+        #[cfg(target_os = "macos")]
+        renderer: eframe::Renderer::Wgpu,
+        ..Default::default()
+    };
+    eframe::run_native(
+        tr!("TouchBox"),
+        options,
+        Box::new(|cc| {
+            if let Some(gpu) = gpu_name(cc) {
+                touchbox_core::app_log!("window GPU: {gpu}");
+                let _ = GPU.set(gpu);
+            }
+            theme::install_fonts(&cc.egui_ctx);
+            fonts::install_cjk(&cc.egui_ctx);
+            egui_extras::install_image_loaders(&cc.egui_ctx);
+            // The Windows single-file build unpacks its resources at a version's first start: show it doing so.
+            if let Some(embedded) = Resources::pending_unpack() {
+                return Ok(Box::new(Root::Unpacking(Unpacking::start(embedded, &cc.egui_ctx))));
+            }
+            Ok(Box::new(Root::Ready(Box::new(ready_app(&cc.egui_ctx)))))
+        }),
+    )
+}
+
+fn ready_app(ctx: &egui::Context) -> App {
+    let ctx = ctx.clone();
+    let waker: touchbox_model::Waker = Arc::new(move || ctx.request_repaint());
+    let mut model = Model::new(DataDirs::new(data_root()), Resources::locate(), waker);
+    model.gpu = GPU.get().cloned();
+    let mut app = App::new(model);
+    devshot::start(&mut app);
+    app
+}
+
+/// Ask where to save TouchBox's logs, then save them there in the background (Settings › Diagnostics, and the
+/// preparation pages).
+pub fn save_logs(app: &mut App) {
+    let file = rfd::FileDialog::new()
+        .set_title(tr!("Save TouchBox's logs"))
+        .set_file_name(touchbox_model::diagnostics::file_name())
+        .add_filter(tr!("Zip archive"), &["zip"])
+        .save_file();
+    if let Some(file) = file {
+        app.model.export_logs(file);
+    }
+}
+
+/// The window's content: the app, or the first start of a single-file build unpacking its resources.
+enum Root {
+    Unpacking(Unpacking),
+    Ready(Box<App>),
+}
+
+struct Unpacking {
+    /// Payload bytes processed, of `total`.
+    done: Arc<std::sync::atomic::AtomicU64>,
+    total: u64,
+    result: Arc<std::sync::Mutex<Option<Result<(), String>>>>,
+}
+
+impl Unpacking {
+    fn start(embedded: touchbox_core::bundle::Embedded, ctx: &egui::Context) -> Self {
+        let done = Arc::new(std::sync::atomic::AtomicU64::new(0));
+        let result = Arc::new(std::sync::Mutex::new(None));
+        let total = embedded.len().max(1);
+        let (d, r, ctx) = (done.clone(), result.clone(), ctx.clone());
+        std::thread::spawn(move || {
+            let outcome = embedded.unpack(&mut |n, _| {
+                d.store(n, std::sync::atomic::Ordering::Relaxed);
+                ctx.request_repaint();
+            });
+            *r.lock().unwrap() = Some(outcome.map(|_| ()));
+            ctx.request_repaint();
+        });
+        Self { done, total, result }
+    }
+}
+
+impl eframe::App for Root {
+    fn logic(&mut self, ctx: &egui::Context, frame: &mut eframe::Frame) {
+        if let Root::Unpacking(u) = self {
+            if matches!(*u.result.lock().unwrap(), Some(Ok(()))) {
+                *self = Root::Ready(Box::new(ready_app(ctx)));
+            }
+        }
+        match self {
+            Root::Ready(app) => app.logic(ctx, frame),
+            Root::Unpacking(_) => theme::apply(ctx, &theme::DARK),
+        }
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
+        let u = match self {
+            Root::Ready(app) => return app.ui(ui, frame),
+            Root::Unpacking(u) => u,
+        };
+        let p = theme::DARK;
+        let error = u.result.lock().unwrap().as_ref().and_then(|r| r.as_ref().err().cloned());
+        let fraction = u.done.load(std::sync::atomic::Ordering::Relaxed) as f32 / u.total as f32;
+        egui::CentralPanel::default().frame(Frame::new().fill(p.background)).show(ui, |ui| {
+            if !theme::is_flat() {
+                theme::pinstripes(ui.painter(), ui.max_rect(), p.stripe, p.background);
+            }
+            ui.vertical_centered(|ui| {
+                ui.add_space(ui.available_height() * 0.38);
+                ui.label(RichText::new(tr!("Getting TouchBox ready")).font(theme::headline()));
+                ui.add_space(12.0);
+                match error {
+                    Some(e) => {
+                        ui.label(RichText::new(trf!("TouchBox couldn't unpack its files: {e}", e = e)).color(p.error));
+                    }
+                    None => {
+                        ui.label(
+                            RichText::new(tr!("Unpacking the files this version needs. This happens once per version."))
+                                .color(p.on_surface_variant),
+                        );
+                        ui.add_space(16.0);
+                        widgets::progress(ui, &p, Some(fraction), 320.0);
+                        ui.add_space(8.0);
+                        ui.label(RichText::new(format!("{:.0}%", fraction * 100.0)).color(p.on_surface_variant));
+                    }
+                }
+            });
+        });
+    }
+
+    fn on_exit(&mut self, gl: Option<&eframe::glow::Context>) {
+        if let Root::Ready(app) = self {
+            app.on_exit(gl);
+        }
+    }
+}
+
+impl App {
+    pub fn new(mut model: Model) -> Self {
+        i18n::set(i18n::resolve(model.settings.language));
+        let mut page = devshot::start_page().unwrap_or(if model.devices.is_empty() {
+            Page::Setup(setup::Step::Welcome)
+        } else {
+            Page::Device
+        });
+        // As on Android: a preparation TouchBox closed during comes back ready to run again.
+        let mut prepare = prepare::PrepareState::default();
+        if let Some(request) = model.interrupted.take() {
+            if prepare.resume(request) {
+                page = Page::Prepare;
+            }
+        }
+        Self {
+            model,
+            guest: guest::GuestView::default(),
+            page,
+            dialog: None,
+            fullscreen: false,
+            palette: theme::DARK,
+            applied: None,
+            setup: setup::SetupState::default(),
+            prepare,
+            licenses: licenses::LicenseState::default(),
+            inspector: None,
+            controller: controller::ControllerUi::default(),
+            ipad_size: Default::default(),
+            data_note: None,
+            last_page: None,
+            page_dir: 1.0,
+            paused_for_hidden: false,
+            pulse_release: None,
+            close_after_stop: false,
+            close_after_task: false,
+            dev_shot: devshot::DevShot::from_env(),
+        }
+    }
+
+    fn apply_theme(&mut self, ctx: &egui::Context) {
+        let dark = match self.model.settings.theme {
+            Theme::Dark => true,
+            Theme::Light => false,
+            Theme::System => ctx.system_theme().is_none_or(|t| t == egui::Theme::Dark),
+        };
+        let style = self.model.settings.style;
+        let key = (self.model.settings.theme, dark, style);
+        if self.applied != Some(key) {
+            theme::set_style(style);
+            self.palette = theme::palette(style, dark);
+            theme::apply(ctx, &self.palette);
+            self.applied = Some(key);
+        }
+    }
+
+    /// Press Home briefly (wakes the screen like a tap on the Home button).
+    pub fn pulse_home(&mut self) {
+        self.guest.set_button(&mut self.model, guest::ButtonControl::Wake, device_frame::HOME, true);
+        self.pulse_release = Some(Instant::now() + Duration::from_millis(100));
+    }
+
+    /// Closing the window asks first while a device is being prepared or added (closing cancels it), and shuts iOS
+    /// down first (like holding the power button), then closes.
+    fn handle_close(&mut self, ctx: &egui::Context) {
+        let requested = ctx.input(|i| i.viewport().close_requested());
+        if self.close_after_task {
+            if self.model.busy().is_none() {
+                self.close_after_task = false;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+            if requested {
+                ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            }
+            return;
+        }
+        if requested && self.model.busy().is_some() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            self.dialog = Some(Dialog::CloseWhileBusy);
+            return;
+        }
+        if requested && self.model.session_active() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::CancelClose);
+            if !self.close_after_stop {
+                self.model.stop();
+                // Stop refuses while an app install is changing the guest; then the window stays.
+                self.close_after_stop = self.model.session.as_ref().is_some_and(|s| s.stopping());
+                if self.close_after_stop {
+                    let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+                    self.model.notice = Some((trf!("Shutting down {name}, then closing…", name = name), Instant::now()));
+                }
+            }
+        }
+        if self.close_after_stop && !self.model.session_active() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    }
+
+    fn background_work(&mut self, ctx: &egui::Context) {
+        let was_active = self.model.session_active();
+        self.model.tick();
+        if was_active && !self.model.session_active() {
+            self.guest.clear();
+            if self.fullscreen {
+                self.set_fullscreen(ctx, false);
+            }
+        }
+        self.guest.update(ctx, &mut self.model);
+        // At rest the device stands upright the way it's shown (tilt.rs): sent once it runs and whenever it's turned,
+        // while nothing else is moving it.
+        let resting = !self.model.gamepads.holds_motion() && !self.model.session.as_ref().is_some_and(|s| s.tilting());
+        if resting {
+            let rotation = self.model.settings.rotation;
+            if let Some(session) = &mut self.model.session {
+                session.rest(rotation);
+            }
+        }
+        if let Some(at) = self.pulse_release {
+            if Instant::now() >= at {
+                self.pulse_release = None;
+                self.guest.set_button(&mut self.model, guest::ButtonControl::Wake, device_frame::HOME, false);
+            } else {
+                ctx.request_repaint_after(Duration::from_millis(20));
+            }
+        }
+        if let Some(finished) = self.model.take_finished() {
+            match finished {
+                Finished::DeviceAdded { name, timings, .. } => {
+                    if matches!(self.page, Page::Setup(_) | Page::Prepare) {
+                        self.setup.added = Some(name);
+                        self.setup.timings = timings;
+                        self.page = Page::Setup(setup::Step::Done);
+                        self.prepare = prepare::PrepareState::default();
+                    } else {
+                        self.model.notice = Some((trf!("{name} is ready", name = name), Instant::now()));
+                    }
+                }
+                Finished::Failed { activity: touchbox_model::Activity::Preparing(_), message } => {
+                    // Shown on the Prepare page; elsewhere also as a banner, without leaving the page.
+                    if self.page != Page::Prepare {
+                        self.model.error = Some(message.clone());
+                    }
+                    self.prepare.error = Some(message);
+                    self.prepare.step = prepare::Step::Progress;
+                }
+            }
+        }
+        // The boss key: hide the window and pause at once (Ctrl+Shift+H, or F12). The window comes back from
+        // the taskbar as usual, and the guest resumes when it does.
+        let boss = ctx.input_mut(|i| {
+            i.consume_key(egui::Modifiers::CTRL | egui::Modifiers::SHIFT, egui::Key::H)
+                || i.consume_key(egui::Modifiers::NONE, egui::Key::F12)
+        });
+        if boss {
+            if let Some(s) = &self.model.session {
+                if matches!(s.phase, touchbox_model::session::Phase::Running) {
+                    self.model.set_paused(true);
+                    self.paused_for_hidden = true;
+                }
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Minimized(true));
+        }
+        // Pause while minimized, resume on return. As on Android, not while apps install (a paused guest never
+        // answers the installer): it pauses once the queue is done.
+        let minimized = ctx.input(|i| i.viewport().minimized.unwrap_or(false));
+        if self.model.settings.pause_when_hidden {
+            if minimized && !self.paused_for_hidden && !self.model.store.installing() {
+                if let Some(s) = &self.model.session {
+                    if matches!(s.phase, touchbox_model::session::Phase::Running) {
+                        self.model.set_paused(true);
+                        self.paused_for_hidden = true;
+                    }
+                }
+            }
+        }
+        // The boss key pauses even with pause-on-minimize off, so resume outside that setting too.
+        if !minimized && self.paused_for_hidden {
+            self.paused_for_hidden = false;
+            self.model.set_paused(false);
+        }
+        // Keep progress and timers moving without a busy loop.
+        if self.model.busy().is_some() || self.model.session.is_some() || self.model.notice.is_some() {
+            ctx.request_repaint_after(Duration::from_millis(250));
+        }
+    }
+
+    pub fn set_fullscreen(&mut self, ctx: &egui::Context, on: bool) {
+        self.fullscreen = on;
+        ctx.send_viewport_cmd(egui::ViewportCommand::Fullscreen(on));
+    }
+
+    fn dialogs(&mut self, ctx: &egui::Context) {
+        let Some(dialog) = self.dialog.clone() else { return };
+        let p = self.palette;
+        let mut close = false;
+        let modal = egui::Modal::new(egui::Id::unique("dialog")).backdrop_color(Color32::from_black_alpha(140)).frame(
+            Frame::new()
+                .fill(p.container_high)
+                .corner_radius(CornerRadius::same(theme::radius::DOCK))
+                .inner_margin(Margin::same(24)),
+        );
+        let response = modal.show(ctx, |ui| {
+            ui.set_width(360.0);
+            match dialog {
+                // Stop already asked for and iOS hasn't finished: end it now instead of waiting out the deadline.
+                Dialog::Stop if self.model.session.as_ref().is_some_and(|s| s.stopping()) => {
+                    let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+                    ui.label(widgets::icon_text(icons::POWER, 26.0).color(theme::DANGER));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(trf!("Force stop {name}?", name = name)).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(
+                        &p,
+                        tr!("iOS hasn't finished shutting down. Force stop ends it now, like pulling the battery: anything it hadn't saved is lost, and the next start checks the device's storage first."),
+                    ));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Force stop")).clicked() {
+                            self.model.force_stop();
+                            close = true;
+                        }
+                        if widgets::text_button(ui, &p, tr!("Keep waiting")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                // iOS is installing an app: a shutdown would wait for it, so the only way out now is Force stop.
+                Dialog::Stop if self.model.store.mutating() => {
+                    let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+                    ui.label(widgets::icon_text(icons::POWER, 26.0).color(theme::DANGER));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(trf!("Force stop {name}?", name = name)).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(
+                        &p,
+                        tr!("iOS is installing an app, so it can't shut down until that finishes. Force stop ends it now, like pulling the battery: the app being installed is lost, along with anything else iOS hadn't saved, and the next start checks the device's storage first."),
+                    ));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Force stop")).clicked() {
+                            self.model.force_stop();
+                            close = true;
+                        }
+                        if widgets::text_button(ui, &p, tr!("Keep installing")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::Stop => {
+                    let name = self.model.session.as_ref().map(|s| s.name.clone()).unwrap_or_default();
+                    ui.label(widgets::icon_text(icons::POWER, 26.0).color(p.primary));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(trf!("Stop {name}?", name = name)).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(
+                        &p,
+                        tr!("iOS shuts down like holding the power button: apps close and the device turns off. Your apps and data are kept."),
+                    ));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Shut down")).clicked() {
+                            self.model.stop();
+                            close = true;
+                        }
+                        if widgets::text_button(ui, &p, tr!("Cancel")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::Rename { id, mut name } => {
+                    ui.label(RichText::new(tr!("Rename device")).font(theme::title()));
+                    ui.add_space(10.0);
+                    let edit = ui.add(egui::TextEdit::singleline(&mut name).desired_width(f32::INFINITY).margin(vec2(10.0, 8.0)));
+                    if !edit.has_focus() && !edit.lost_focus() {
+                        edit.request_focus();
+                    }
+                    let fits = touchbox_catalog::catalog::fits_device_name(&name) && !name.trim().is_empty();
+                    let submit = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                    ui.add_space(16.0);
+                    let mut save = false;
+                    widgets::dialog_buttons(ui, |ui| {
+                        save = widgets::primary_enabled(ui, &p, tr!("Save"), fits).clicked();
+                        if widgets::text_button(ui, &p, tr!("Cancel")).clicked() {
+                            close = true;
+                        }
+                    });
+                    if (save || submit) && fits {
+                        self.model.rename(&id, &name);
+                        close = true;
+                    } else if !close {
+                        self.dialog = Some(Dialog::Rename { id, name });
+                    }
+                }
+                Dialog::Headphones => {
+                    ui.label(widgets::icon_text(icons::HEADPHONES, 26.0).color(p.primary));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(tr!("Headphones or speaker")).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(&p, tr!("With headphones, iOS plays games and music in stereo, unchanged.")));
+                    ui.add_space(8.0);
+                    ui.label(widgets::muted(
+                        &p,
+                        tr!("On the speaker, iOS reshapes the sound for the device's small built-in speaker: mono, with the bass cut and a limiter to protect it. That processing runs on the emulated CPU, so games run a little slower, and the sound is closer to an old iPod's speaker than to your computer's."),
+                    ));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::text_button(ui, &p, tr!("OK")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::Controls => {
+                    let alt = if cfg!(target_os = "macos") { tr!("Option") } else { "Alt" };
+                    ui.label(widgets::icon_text(icons::KEYBOARD, 26.0).color(p.primary));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(tr!("Mouse and keyboard")).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(&p, tr!("The mouse is your finger on the device's screen.")));
+                    ui.add_space(12.0);
+                    let rows: [(String, &str); 9] = [
+                        (tr!("Click").into(), tr!("Tap")),
+                        (tr!("Drag").into(), tr!("Swipe or scroll")),
+                        (format!("{alt}-drag"), tr!("Pinch or rotate with two fingers")),
+                        (format!("{alt}+Shift-drag"), tr!("Move two fingers together")),
+                        (tr!("H").into(), tr!("Home button")),
+                        (tr!("P").into(), tr!("Sleep/Wake button")),
+                        (tr!("+  −").into(), tr!("Volume up and down")),
+                        (tr!("Arrow keys").into(), tr!("Tilt the device")),
+                        (tr!("Esc").into(), tr!("Leave full screen")),
+                    ];
+                    egui::Grid::new("controls").num_columns(2).spacing([16.0, 8.0]).show(ui, |ui| {
+                        for (keys, action) in rows {
+                            widgets::key_cap(ui, &p, &keys);
+                            ui.label(action);
+                            ui.end_row();
+                        }
+                    });
+                    ui.add_space(8.0);
+                    ui.label(widgets::muted(&p, tr!("A touchscreen works too. Tilting can be turned off in Settings.")));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::text_button(ui, &p, tr!("OK")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::CloseWhileBusy => {
+                    let preparing = match self.model.busy() {
+                        Some((touchbox_model::Activity::Preparing(id), _)) => Some(
+                            touchbox_catalog::catalog::Catalog::get()
+                                .find(id)
+                                .map(|f| trf!("{} · iOS {}", f.device_name(), f.label()))
+                                .unwrap_or_else(|| id.clone()),
+                        ),
+                        None => {
+                            close = true;
+                            None
+                        }
+                    };
+                    ui.label(widgets::icon_text(icons::WARNING, 26.0).color(theme::WARNING));
+                    ui.add_space(6.0);
+                    let (title, body) = match &preparing {
+                        Some(what) => (
+                            trf!("Still preparing {what}", what = what),
+                            tr!("Closing TouchBox stops it. You can prepare it again later, and a download picks up where it left off."),
+                        ),
+                        None => (tr!("Still preparing a device").to_string(), tr!("Closing TouchBox stops it.")),
+                    };
+                    ui.label(RichText::new(title).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(&p, body));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Stop and close")).clicked() {
+                            self.model.cancel_task();
+                            self.close_after_task = true;
+                            close = true;
+                        }
+                        if widgets::text_button(ui, &p, tr!("Keep going")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::Delete { id, name } => {
+                    ui.label(widgets::icon_text(icons::TRASH, 26.0).color(theme::DANGER));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(trf!("Delete {name}?", name = name)).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(&p, tr!("Its apps, settings and data are removed from this computer. This can't be undone.")));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Delete")).clicked() {
+                            self.model.remove(&id);
+                            close = true;
+                            // As on Android: straight to adding another, past the welcome.
+                            if self.model.devices.is_empty() {
+                                prepare::open(self);
+                            }
+                        }
+                        if widgets::text_button(ui, &p, tr!("Cancel")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+                Dialog::RemoveApp { bundle_id, name } => {
+                    ui.label(widgets::icon_text(icons::TRASH, 26.0).color(theme::DANGER));
+                    ui.add_space(6.0);
+                    ui.label(RichText::new(trf!("Remove {name}?", name = name)).font(theme::title()));
+                    ui.add_space(4.0);
+                    ui.label(widgets::muted(
+                        &p,
+                        tr!("The app and its data are deleted from the device. You can install it again from the Legacy Store."),
+                    ));
+                    ui.add_space(16.0);
+                    widgets::dialog_buttons(ui, |ui| {
+                        if widgets::danger(ui, tr!("Remove")).clicked() {
+                            self.model.store.remove(&bundle_id);
+                            close = true;
+                        }
+                        if widgets::text_button(ui, &p, tr!("Cancel")).clicked() {
+                            close = true;
+                        }
+                    });
+                }
+            }
+        });
+        if close || response.should_close() {
+            self.dialog = None;
+        }
+    }
+
+    fn notices(&mut self, ctx: &egui::Context) {
+        let p = self.palette;
+        if let Some((text, _)) = &self.model.notice {
+            egui::Area::new(egui::Id::unique("notice"))
+                .anchor(Align2::CENTER_BOTTOM, vec2(0.0, -28.0))
+                .order(egui::Order::Tooltip)
+                .show(ctx, |ui| {
+                    Frame::new()
+                        .fill(p.container_highest)
+                        .corner_radius(CornerRadius::same(theme::radius::ROW))
+                        .inner_margin(Margin::symmetric(16, 10))
+                        .shadow(ctx.global_style().visuals.popup_shadow)
+                        .show(ui, |ui| ui.label(RichText::new(text.as_str()).color(p.on_surface)));
+                });
+        }
+        // The device page shows errors in its header (home.rs).
+        let in_header = !self.fullscreen && matches!(self.page, Page::Device);
+        if let Some(error) = self.model.error.clone().map(|e| self::i18n::error(&e)).filter(|_| !in_header) {
+            let mut dismiss = false;
+            egui::Area::new(egui::Id::unique("error"))
+                .anchor(Align2::CENTER_TOP, vec2(if self.fullscreen { 0.0 } else { 140.0 }, 72.0))
+                .order(egui::Order::Foreground)
+                .show(ctx, |ui| {
+                    Frame::new()
+                        .fill(p.error_container)
+                        .corner_radius(CornerRadius::same(theme::radius::ROW))
+                        .inner_margin(Margin::symmetric(14, 10))
+                        .show(ui, |ui| {
+                            ui.set_max_width(560.0);
+                            ui.horizontal(|ui| {
+                                ui.label(widgets::icon_text(icons::WARNING, 18.0).color(p.on_error_container));
+                                ui.add(egui::Label::new(RichText::new(&error).color(p.on_error_container)).wrap());
+                                if widgets::icon_button_sized(ui, &p, icons::CLOSE, tr!("Dismiss"), 28.0, true).clicked() {
+                                    dismiss = true;
+                                }
+                            });
+                        });
+                });
+            if dismiss {
+                self.model.dismiss_error();
+            }
+        }
+    }
+}
+
+impl eframe::App for App {
+    fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
+        // Before the frame's root Ui exists, so it picks up a changed theme (and language).
+        i18n::set(i18n::resolve(self.model.settings.language));
+        self.apply_theme(ctx);
+        self.background_work(ctx);
+        self.handle_close(ctx);
+        devshot::tick(self, ctx);
+    }
+
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        let ctx = ui.ctx().clone();
+        if self.fullscreen {
+            fullscreen::show(self, ui);
+        } else {
+            sidebar::show(self, ui);
+            let p = self.palette;
+            egui::CentralPanel::default().frame(Frame::new().fill(p.background)).show(ui, |ui| {
+                if !theme::is_flat() {
+                    theme::pinstripes(ui.painter(), ui.max_rect(), p.stripe, p.background);
+                }
+                // Each page slides in slightly and fades, deeper pages from the right and back ones from the left,
+                // which makes moving between them feel settled.
+                let depth = |page: &Page| match page {
+                    Page::Device => 0,
+                    Page::Settings | Page::Store => 1,
+                    _ => 2,
+                };
+                if self.last_page.as_ref() != Some(&self.page) {
+                    if let Some(last) = &self.last_page {
+                        self.page_dir = if depth(&self.page) >= depth(last) { 1.0 } else { -1.0 };
+                    }
+                    self.last_page = Some(self.page.clone());
+                    ctx.request_repaint();
+                }
+                let fade = ctx.animate_bool_with_time(
+                    egui::Id::unique(("page-fade", std::mem::discriminant(&self.page))),
+                    true,
+                    0.18,
+                );
+                if fade < 1.0 {
+                    ctx.request_repaint();
+                }
+                let shift = (1.0 - fade) * 22.0 * self.page_dir;
+                let shifted = ui.max_rect().translate(egui::vec2(shift, (1.0 - fade) * 6.0));
+                let mut page_ui = ui.new_child(egui::UiBuilder::new().max_rect(shifted));
+                page_ui.set_opacity(fade);
+                let ui = &mut page_ui;
+                match self.page.clone() {
+                    Page::Device => home::show(self, ui),
+                    Page::Settings => settings::show(self, ui),
+                    Page::Licenses => licenses::show(self, ui),
+                    Page::Network => network::show(self, ui),
+                    Page::IpadSize => ipad_size::show(self, ui),
+                    Page::Inspector => inspector::show(self, ui),
+                    Page::Setup(step) => setup::show(self, ui, step),
+                    Page::Prepare => prepare::show(self, ui),
+                    Page::Store => store::show(self, ui),
+                }
+            });
+        }
+        self.dialogs(&ctx);
+        self.notices(&ctx);
+        controller::window(self, &ctx);
+    }
+
+    fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // Ask a running iOS to shut down cleanly; its worker finishes on its own.
+        self.model.stop();
+    }
+}

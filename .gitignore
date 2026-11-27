@@ -37,3 +37,6 @@ scripts/build.env
 /.claude/settings.local.json
 .build-*/
 /Packages/
+
+# Logo renders: the SVG sources are tracked, the PNG previews are generated
+art/logo/preview/

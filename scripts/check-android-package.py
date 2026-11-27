@@ -63,7 +63,7 @@ def inspect_apk(apk, sdk, build_tools, readelf, expected_abis=None):
     expected_abis = set(MACHINES) if expected_abis is None else set(expected_abis)
     require(expected_abis and expected_abis <= set(MACHINES), "unsupported expected ABI set")
     results = []
-    with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory(prefix="lighttouch-elf-") as temporary:
+    with zipfile.ZipFile(apk) as archive, tempfile.TemporaryDirectory(prefix="touchbox-elf-") as temporary:
         members = archive.infolist()
         names = [member.filename for member in members]
         require(len(names) == len(set(names)), "duplicate ZIP member names")
