@@ -31,7 +31,7 @@ import argparse, hashlib, io, json, os, re, shutil, struct, subprocess, sys, zip
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-ICONS = REPO / "crates/touchbox/assets/icon"  # art/icon/make-icons.py
+ICONS = REPO / "crates/touchbox/assets/icon"  # art/logo/make-icons.py
 NAME = re.compile(r"[A-Za-z0-9._-]+")  # what the licence page accepts in a notice path
 TRIPLES = {"linux": "x86_64-unknown-linux-gnu", "windows": "x86_64-pc-windows-gnu", "macos": "aarch64-apple-darwin"}
 INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>

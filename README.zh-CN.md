@@ -14,18 +14,6 @@ TouchBox 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone O
 
 [下载最新版本](https://github.com/LuckiestStarPixel/TouchBox/releases/latest)。TouchBox 仍在早期阶段，版本之间可能有较大变化。Android 平台测试得最多。
 
-> 国内下载较慢时，可在任意 GitHub 链接前加上镜像前缀 `https://gh-proxy.cn/`，例如
-> `https://gh-proxy.cn/https://github.com/LuckiestStarPixel/TouchBox/releases/latest`。
-> 若官方入口提示额度用尽，可改用 `https://eo.gh-proxy.cn/` 前缀。
-
-## 演示视频
-
-以下两段视频均录制于 Pixel 10，点击可在 YouTube 观看。
-
-| iPod touch 4G，iOS 6.1.6 | iPod touch 2G，iOS 3.1.3 |
-| --- | --- |
-| [![iPod touch 4G 在 iOS 6.1.6 上运行 TouchBox](https://img.youtube.com/vi/ciXvzyemLPk/hqdefault.jpg)](https://www.youtube.com/watch?v=ciXvzyemLPk) | [![iPod touch 2G 在 iOS 3.1.3 上运行 TouchBox](https://img.youtube.com/vi/56bAQQgPxfk/hqdefault.jpg)](https://www.youtube.com/watch?v=56bAQQgPxfk) |
-
 ## 当前平台
 
 | 平台 | 构建产物 | 状态 |
@@ -80,14 +68,12 @@ TouchBox 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone O
 
 **设置 › 显示 › 风格** 可在 **扁平**（iOS 7：纯色面板、细分隔线、绿色开关，默认为此）与 **拟物**（iOS 6：带光泽的蓝色标题栏、细条纹背景、立体开关、按键与设置图标）之间切换。切换页面时页面会从一侧滑入并淡入，开关也会滑动过渡。**设置 › 显示 › 语言** 可在“跟随系统 / English / 简体中文”之间切换界面语言。中文界面会自动使用系统中文字体（微软雅黑、黑体、宋体等），也可用环境变量 `TOUCHBOX_FONT` 指定字体文件、`TOUCHBOX_FONT_INDEX` 指定字体集合中的字面。
 
-## 网络受限时
+## 镜像（可选）
 
-TouchBox 会从 Apple 与 ipsw.me 获取固件目录，从 legacystore.app 获取经典商店内容，并从 GitHub 获取越狱所需文件。如果这些地址在你的网络下无法访问，可以用两个环境变量把它们接到镜像：
+TouchBox 会从 Apple 与 ipsw.me 获取固件目录，从 legacystore.app 获取经典商店内容，并从 GitHub 获取越狱所需文件。所有下载都会先直连，只有直连失败时才需要镜像。请把变量指向你信任的镜像站，程序没有内置镜像。
 
-- `TOUCHBOX_MIRROR`：加在完整 GitHub 地址前面的前缀（默认 `https://eo.gh-proxy.cn/github/`），适用于 `github.com`、`raw.githubusercontent.com`、`codeload.github.com` 与 `objects.githubusercontent.com`；设为空字符串即可关闭镜像。
-- `TOUCHBOX_ARCHIVE_MIRROR`：同样的前缀，用于 `archive.org` 的站点——经典商店的不少下载会重定向到 `ia*.us.archive.org`。不设置时不会走镜像。
-
-每个下载都会先直连，只有直连失败时才改用镜像，所以网络正常时不会绕道。
+- `TOUCHBOX_MIRROR`：加在完整 GitHub 地址前面的前缀，适用于 `github.com`、`raw.githubusercontent.com`、`codeload.github.com` 与 `objects.githubusercontent.com`。
+- `TOUCHBOX_ARCHIVE_MIRROR`：同样的前缀，用于 `archive.org` 的站点——经典商店的不少下载会重定向到 `ia*.us.archive.org`。
 
 ## 许可证与致谢
 

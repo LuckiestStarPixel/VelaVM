@@ -17,14 +17,6 @@ One desktop app runs on Linux, Windows and macOS; Android has its own touch UI. 
 
 [Download the latest release](https://github.com/LuckiestStarPixel/TouchBox/releases/latest). TouchBox is still early and things can change between versions. Android has had the most testing.
 
-## Demo videos
-
-Both recorded on a Pixel 10. Click to watch on YouTube.
-
-| iPod touch 4G, iOS 6.1.6 | iPod touch 2G, iOS 3.1.3 |
-| --- | --- |
-| [![iPod touch 4G on iOS 6.1.6 running in TouchBox](https://img.youtube.com/vi/ciXvzyemLPk/hqdefault.jpg)](https://www.youtube.com/watch?v=ciXvzyemLPk) | [![iPod touch 2G on iOS 3.1.3 running in TouchBox](https://img.youtube.com/vi/56bAQQgPxfk/hqdefault.jpg)](https://www.youtube.com/watch?v=56bAQQgPxfk) |
-
 ## Current platforms
 
 | Platform | Build | Status |
@@ -62,14 +54,12 @@ On a computer the mouse is your finger: click to tap and drag to swipe. Hold Alt
 
 **Settings › Display › Style** switches between **Flat** (iOS 7: plain panes, hairline separators, green switches — the default) and **Skeuomorphic** (iOS 6: glossy blue title bars, pinstripes, bevelled switches, keys and settings icons). Pages slide in from the side and switches glide as they change. **Settings › Display › Language** switches the interface between following the system, English and Simplified Chinese (简体中文). A Chinese interface takes a Chinese font from the computer (Microsoft YaHei, SimHei or SimSun on Windows; PingFang on macOS; Noto Sans CJK on Linux); `TOUCHBOX_FONT` (and `TOUCHBOX_FONT_INDEX` for a face inside a `.ttc`) points it at a font file of your own.
 
-## When a source is blocked
+## Mirrors (optional)
 
-TouchBox fetches firmware catalogues from Apple and ipsw.me, the Legacy Store from legacystore.app, and jailbreak files from GitHub. On a network where some of those are unreachable, two environment variables route them through a mirror instead:
+TouchBox fetches firmware catalogues from Apple and ipsw.me, the Legacy Store from legacystore.app, and jailbreak files from GitHub. Every download tries the address itself first, so you only need a mirror when one of those hosts is unreachable on your network. Point the variables at a mirror you trust; there is no built-in one.
 
-- `TOUCHBOX_MIRROR` — a prefix added in front of a full GitHub URL (default `https://eo.gh-proxy.cn/github/`). It covers `github.com`, `raw.githubusercontent.com`, `codeload.github.com` and `objects.githubusercontent.com`; set it empty to turn the mirror off.
-- `TOUCHBOX_ARCHIVE_MIRROR` — the same idea for `archive.org` hosts, which several Legacy Store downloads redirect to (`ia*.us.archive.org`). It stays off unless you set it.
-
-Each download tries the address itself first and the mirror only if that fails, so a working connection is never routed through a mirror.
+- `TOUCHBOX_MIRROR` — a prefix put in front of a whole GitHub URL. It covers `github.com`, `raw.githubusercontent.com`, `codeload.github.com` and `objects.githubusercontent.com`.
+- `TOUCHBOX_ARCHIVE_MIRROR` — the same idea for `archive.org` hosts, which several Legacy Store downloads redirect to (`ia*.us.archive.org`).
 
 ## Performance
 

@@ -69,9 +69,9 @@ wheel, Ctrl + / Ctrl −, Ctrl+0, or Settings › Display › Screen size.
 ## When a source is unreachable
 
 `crates/touchbox-catalog/src/mirror.rs` (and the copy in `crates/touchbox-firmware/src/mirror.rs`) route GitHub URLs
-through `TOUCHBOX_MIRROR` (default `https://eo.gh-proxy.cn/github/`, empty disables it) and `archive.org` URLs through
-`TOUCHBOX_ARCHIVE_MIRROR` (off unless set). `expand` / `expand_any` return the direct URL first and the mirrored one
-second, so a working connection is never routed through a mirror.
+through `TOUCHBOX_MIRROR` when the user sets it — there is no built-in mirror — and `archive.org` URLs through
+`TOUCHBOX_ARCHIVE_MIRROR` (also off unless set). `expand` / `expand_any` return the direct URL first and the mirrored
+one second, so a working connection is never routed through a mirror.
 
 ## Running from a checkout
 

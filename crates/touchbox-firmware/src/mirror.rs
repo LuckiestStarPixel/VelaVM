@@ -1,21 +1,15 @@
 //! GitHub can be unreachable on some networks (connections reset), while a mirror still serves the same files. The
-//! firmwarekit only ever fetches the jailbreak kit from `raw.githubusercontent.com`, so this is all it needs:
-//! `TOUCHBOX_MIRROR` (empty disables it) or the EdgeOne gateway, which takes the whole URL after its prefix.
+//! firmwarekit only ever fetches the jailbreak kit from `raw.githubusercontent.com`, so this is all it needs: the
+//! prefix in `TOUCHBOX_MIRROR`, if the user set one. There is no default mirror.
 
 use std::sync::OnceLock;
-
-/// The default gateway: it fronts `github.com` and `raw.githubusercontent.com` in one prefix.
-pub const DEFAULT_MIRROR: &str = "https://eo.gh-proxy.cn/github/";
 
 /// The mirror prefix in force, if any.
 pub fn prefix() -> Option<&'static str> {
     static PREFIX: OnceLock<Option<String>> = OnceLock::new();
     PREFIX
         .get_or_init(|| {
-            let value = match std::env::var("TOUCHBOX_MIRROR") {
-                Ok(value) => value,
-                Err(_) => DEFAULT_MIRROR.to_string(),
-            };
+            let value = std::env::var("TOUCHBOX_MIRROR").ok()?;
             let trimmed = value.trim();
             if trimmed.is_empty() {
                 None
