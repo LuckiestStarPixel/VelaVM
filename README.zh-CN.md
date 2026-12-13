@@ -6,8 +6,6 @@
 
 [English](README.md) | **简体中文**
 
-> **更名**：VelaVM 是本项目的新名称，原名 TouchBox。为保持兼容，仓库地址与内部数据目录名仍为 `TouchBox`。
-
 VelaVM 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone OS 与 iOS。它是独立的程序，从 [LightTouch](https://github.com/blake-lucas/LightTouch) 与 [Light Touch for Mac](https://github.com/samhenrigold/LightTouchMac) 发展而来，并沿用它们共享的 [qemu-ios 引擎](https://github.com/blake-lucas/qemu-ios) 与许可证。
 
 界面可以是你喜欢的样子：在**设置 › 显示 › 风格**里切换带光泽的 iOS 6 拟物外观（细条纹背景、立体控件）和 iOS 7 扁平外观，深色浅色均可。界面支持英文与简体中文，默认跟随电脑的系统语言，也可在**设置 › 显示 › 语言**里手动切换。

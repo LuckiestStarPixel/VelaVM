@@ -6,8 +6,6 @@
 
 **English** | [简体中文](README.zh-CN.md)
 
-> **Renamed:** VelaVM is the new name of the project formerly known as TouchBox. The repository URL and the internal data-folder name remain `TouchBox` for compatibility.
-
 VelaVM runs classic iPhone OS and iOS on **Android, Linux, Windows and macOS**. It is a standalone app that grew out of [LightTouch](https://github.com/blake-lucas/LightTouch) and [Light Touch for Mac](https://github.com/samhenrigold/LightTouchMac), and it carries their engine ([qemu-ios](https://github.com/blake-lucas/qemu-ios)) and their licences.
 
 The interface is drawn in whichever style you prefer — **Settings › Display › Style** switches between the glossy
