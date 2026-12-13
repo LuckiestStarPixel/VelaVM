@@ -2518,6 +2518,115 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e8cf8e6a8aa66ce33f63993ffc4ea4271eb5b0530a9002db8455ea6050c77bfa"
 
 [[package]]
+name = "prismocean"
+version = "0.0.1"
+dependencies = [
+ "cpal",
+ "eframe",
+ "egui_extras",
+ "image",
+ "libc",
+ "prismocean-catalog",
+ "prismocean-core",
+ "prismocean-model",
+ "prismocean-services",
+ "rfd",
+ "serde",
+ "serde_json",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "prismocean-catalog"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "md5",
+ "plist",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "ureq",
+]
+
+[[package]]
+name = "prismocean-core"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "memmap2",
+ "prismocean-sys",
+ "serde",
+ "serde_json",
+ "sha2",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "prismocean-firmware"
+version = "0.0.1"
+dependencies = [
+ "aes",
+ "cbc",
+ "cc",
+ "flate2",
+ "hex",
+ "hmac",
+ "libc",
+ "libloading",
+ "memchr",
+ "plist",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha1",
+ "sha2",
+ "tar",
+ "unicode-normalization",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "prismocean-model"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "libloading",
+ "png",
+ "prismocean-catalog",
+ "prismocean-core",
+ "prismocean-services",
+ "serde",
+ "serde_json",
+ "sha2",
+ "zip",
+]
+
+[[package]]
+name = "prismocean-services"
+version = "0.0.1"
+dependencies = [
+ "libc",
+ "openssl",
+ "plist",
+ "prismocean-catalog",
+ "prismocean-core",
+ "serde_json",
+]
+
+[[package]]
+name = "prismocean-sys"
+version = "0.0.1"
+dependencies = [
+ "cc",
+ "libz-sys",
+ "openssl-sys",
+]
+
+[[package]]
 name = "proc-macro-crate"
 version = "3.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3238,115 +3347,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "baa693a8032d7e1cada7d0041e96126df243179ff061456783ac7f12bda4744c"
 dependencies = [
  "winnow",
-]
-
-[[package]]
-name = "touchbox"
-version = "0.0.1"
-dependencies = [
- "cpal",
- "eframe",
- "egui_extras",
- "image",
- "libc",
- "rfd",
- "serde",
- "serde_json",
- "touchbox-catalog",
- "touchbox-core",
- "touchbox-model",
- "touchbox-services",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "touchbox-catalog"
-version = "0.0.1"
-dependencies = [
- "flate2",
- "md5",
- "plist",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "ureq",
-]
-
-[[package]]
-name = "touchbox-core"
-version = "0.0.1"
-dependencies = [
- "libc",
- "memmap2",
- "serde",
- "serde_json",
- "sha2",
- "touchbox-sys",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "touchbox-firmware"
-version = "0.0.1"
-dependencies = [
- "aes",
- "cbc",
- "cc",
- "flate2",
- "hex",
- "hmac",
- "libc",
- "libloading",
- "memchr",
- "plist",
- "rusqlite",
- "serde",
- "serde_json",
- "sha1",
- "sha2",
- "tar",
- "unicode-normalization",
- "ureq",
- "zip",
-]
-
-[[package]]
-name = "touchbox-model"
-version = "0.0.1"
-dependencies = [
- "libc",
- "libloading",
- "png",
- "serde",
- "serde_json",
- "sha2",
- "touchbox-catalog",
- "touchbox-core",
- "touchbox-services",
- "zip",
-]
-
-[[package]]
-name = "touchbox-services"
-version = "0.0.1"
-dependencies = [
- "libc",
- "openssl",
- "plist",
- "serde_json",
- "touchbox-catalog",
- "touchbox-core",
-]
-
-[[package]]
-name = "touchbox-sys"
-version = "0.0.1"
-dependencies = [
- "cc",
- "libz-sys",
- "openssl-sys",
 ]
 
 [[package]]

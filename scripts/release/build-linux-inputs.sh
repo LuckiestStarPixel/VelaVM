@@ -11,7 +11,7 @@ set -euo pipefail
 APP="$(cd "$(dirname "$0")/../.." && pwd)"
 Q=$(realpath "${1:?usage: build-linux-inputs.sh ENGINE_SOURCE OUTPUT [IMAGE]}")
 OUT=$(realpath -m "${2:?output folder}")
-IMAGE=${3:-touchbox-linux-build}
+IMAGE=${3:-prismocean-linux-build}
 JOBS=${LT_JOBS:-$(nproc)}
 mkdir -p "$OUT/deps-full" "$OUT/crypto" "$OUT/mobile-private-runtime-ui15"
 # Sources are downloaded, checked and unpacked here: Debian 11's Python 3.9 tarfile has no extraction filter.

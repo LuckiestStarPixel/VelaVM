@@ -1,6 +1,6 @@
-# Contributing to TouchBox
+# Contributing to PrismOcean
 
-TouchBox runs a library of emulated legacy iOS devices (iPhone, iPhone 3GS, iPhone 4, iPod touch 1G to 4G and
+PrismOcean runs a library of emulated legacy iOS devices (iPhone, iPhone 3GS, iPhone 4, iPod touch 1G to 4G and
 iPad) on Android, Linux, Windows and macOS. Start with [README.md](README.md), [docs/DESKTOP.md](docs/DESKTOP.md) (the
 desktop app) and [docs/BUILDING.md](docs/BUILDING.md).
 
@@ -21,12 +21,12 @@ The crates:
 
 | Crate | What |
 |---|---|
-| `touchbox` | The desktop app (egui), one executable: the app, the per-device `worker`, and developer commands (`list`, `prepare`, `run`) |
-| `touchbox-model` | Everything the app does without a UI toolkit: devices, preparing, sessions, settings, the Store |
-| `touchbox-core`, `touchbox-sys` | Safe Rust over `Portable/include/touchbox.h`, and the raw bindings |
-| `touchbox-catalog` | The firmware catalog, downloads (IPSWs, boot ROMs), guest tools, the Legacy Store and IPA checks |
-| `touchbox-services` | Guest services over the emulated USB cable: pairing, lockdown, app installs, AFC |
-| `touchbox-firmware` | `firmwarekit`: prepares a device from an IPSW for every board. Android runs the same binary |
+| `prismocean` | The desktop app (egui), one executable: the app, the per-device `worker`, and developer commands (`list`, `prepare`, `run`) |
+| `prismocean-model` | Everything the app does without a UI toolkit: devices, preparing, sessions, settings, the Store |
+| `prismocean-core`, `prismocean-sys` | Safe Rust over `Portable/include/prismocean.h`, and the raw bindings |
+| `prismocean-catalog` | The firmware catalog, downloads (IPSWs, boot ROMs), guest tools, the Legacy Store and IPA checks |
+| `prismocean-services` | Guest services over the emulated USB cable: pairing, lockdown, app installs, AFC |
+| `prismocean-firmware` | `firmwarekit`: prepares a device from an IPSW for every board. Android runs the same binary |
 
 ## Firmwares in the catalog
 
@@ -67,7 +67,7 @@ sh tests/activation/run.sh                      # the activation recognizer
 cd Android && ./gradlew testDebugUnitTest       # Android unit tests (the properties Android/BUILD-AND-RUN.md lists)
 ```
 
-Headless boots for checking a change end to end: `touchbox prepare ID` and `touchbox run ID --seconds N
+Headless boots for checking a change end to end: `prismocean prepare ID` and `prismocean run ID --seconds N
 --script FILE --shot FILE.ppm` (docs/DESKTOP.md).
 
 ## Style
@@ -88,8 +88,8 @@ created-by or license headers.
 A board's facts have two homes. The emulator's: qemu-ios's `qemu_ios_device_info` table
 (`contrib/ios-app/qemu-ios-ui.c`): the `-M` machine, the board ID, the screen, the modem, the USB host and the
 `panel=` limits; `firmwarekit oneshot '{"mode":{"machines":{}}}'` lists them. The preparer's: `Board` in
-`crates/touchbox-firmware/src/boot.rs` and its recipe (`k48_recipe.rs` for the S5L8920 and S5L8930 boards,
-`n72_recipe.rs`, `n45_recipe.rs`). Names and models for the UI are in `crates/touchbox-catalog` (and
+`crates/prismocean-firmware/src/boot.rs` and its recipe (`k48_recipe.rs` for the S5L8920 and S5L8930 boards,
+`n72_recipe.rs`, `n45_recipe.rs`). Names and models for the UI are in `crates/prismocean-catalog` (and
 `FirmwareCatalog.kt` on Android). A new board's firmware is catalog entries.
 
 `device.lock.json` is written by `firmwarekit` and read by the core when a prepared device is added and started.
@@ -97,7 +97,7 @@ A board's facts have two homes. The emulator's: qemu-ios's `qemu_ios_device_info
 ## Rules
 
 - **Activation is maintained separately.** `firmwarekit` runs it as a built-in preparation step
-  (`crates/touchbox-firmware/csrc/activation.c`, `tools/activation/`). Treat it as a black box.
+  (`crates/prismocean-firmware/csrc/activation.c`, `tools/activation/`). Treat it as a black box.
 - **No firmware in any repo.** IPSWs, decrypted components, NAND images, SDKs and prepared devices stay outside the
   repositories.
 - **Engine changes.** A qemu-ios change an app needs lands there first, on the matching branch.

@@ -74,9 +74,9 @@ int main() {
         for (uint32_t i = 0; i < a.size(); ++i)
             a[i] = uint8_t(i * 7 % 256);
         w.put(cluster * l2_entries + 4000, a.data(), a.size());
-        w.put(3, reinterpret_cast<const uint8_t *>("LightTouch"), 10);
+        w.put(3, reinterpret_cast<const uint8_t *>("PrismOcean"), 12);
         w.finish();
-        assert(sha(read(root / "golden.qcow2")) == "49fd8076235f5fe2c6c40391b2b7d61c9bdab4f8181d4a93987d9b0422ef1364");
+        assert(sha(read(root / "golden.qcow2")) == "9671394d4aa1ac7abff8c42e02fd1cfe00f03a216f10055ebf60b57cf0a37b2f");
     }
     // A small A4-shaped store: 1 bus x 2 CEs of 4 blocks of 8 records of 4096 + 128 bytes (block 33792 B, so a
     // 64 KiB block stride), with data in block 0 and across the end of block 2 into block 3.

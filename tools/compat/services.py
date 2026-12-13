@@ -12,7 +12,7 @@ and grades how far it got:
   clean     iOS shut down cleanly when asked
 
 Bases come from compat.py's BASES (imported once into WORK/ID/base). The bridge and libimobiledevice come from a
-TouchBox Linux AppDir (LT_SERVICES_ROOT, default the extracted 0.0.10 AppDir): usr/bin/usbmuxd-qemu,
+PrismOcean Linux AppDir (LT_SERVICES_ROOT, default the extracted 0.0.10 AppDir): usr/bin/usbmuxd-qemu,
 usr/lib/libimobiledevice-1.0.so.6 and usr/lib/libplist-2.0.so.4. Installs use Desktop/app_services/helper.py.
 """
 import argparse, datetime, json, os, re, shutil, socket, subprocess, sys, tempfile, time
@@ -22,7 +22,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from compat import REPO, DEV, WORK, ROMS, BASES, LIT, TOOLS, arch, catalog_entry, import_base  # noqa: E402
 
 RESULTS = Path(os.environ.get("LT_SERVICES_RESULTS", DEV / "services-results"))
-ROOT = Path(os.environ.get("LT_SERVICES_ROOT", Path.home() / "Documents/TouchBox-Development/release-0.0.10/appdir/squashfs-root"))
+ROOT = Path(os.environ.get("LT_SERVICES_ROOT", Path.home() / "Documents/PrismOcean-Development/release-0.0.10/appdir/squashfs-root"))
 LEVELS = ["usb", "install", "launch", "clean"]
 SETTINGS = "com.apple.Preferences"
 
@@ -91,7 +91,7 @@ def save(result):
 
 def run(args):
     build = REPO / "build"
-    exe, engine = build / "linux/touchbox-linux", build / "linux/libqemu-arm.so"
+    exe, engine = build / "linux/prismocean-linux", build / "linux/libqemu-arm.so"
     for path in (exe, engine, ROOT / "usr/bin/usbmuxd-qemu", args.ipa):
         if not Path(path).exists():
             sys.exit(f"{path} missing")

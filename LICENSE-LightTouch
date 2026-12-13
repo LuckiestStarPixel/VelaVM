@@ -1,7 +1,7 @@
-LightTouch — the project TouchBox grew out of
+LightTouch — the project PrismOcean grew out of
 =============================================
 
-TouchBox is a standalone app, but its emulator front end, firmware preparation
+PrismOcean is a standalone app, but its emulator front end, firmware preparation
 and shared engine descend from LightTouch, the Mac app that runs classic iPhone
 OS in QEMU:
 
@@ -20,6 +20,6 @@ LightTouch is distributed in the hope that it will be useful, but WITHOUT ANY
 WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
 PARTICULAR PURPOSE. See the GNU General Public License for more details.
 
-TouchBox itself is licensed under the same terms (GPL-2.0-or-later); the full
+PrismOcean itself is licensed under the same terms (GPL-2.0-or-later); the full
 text of the GNU General Public License version 2 is in the file LICENSE beside
-this one, and that text covers both TouchBox and the LightTouch code it carries.
+this one, and that text covers both PrismOcean and the LightTouch code it carries.

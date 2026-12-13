@@ -1,11 +1,11 @@
 #!/bin/bash
-# Build, package and publish a TouchBox release for every platform. Each step works in a release
+# Build, package and publish a PrismOcean release for every platform. Each step works in a release
 # workspace ($LT_RELEASE_ROOT/release-X.Y.Z) from worktrees of the release tags, so the checkouts you
 # work in are never built from. See docs/BUILDING.md, "Release builds".
 #
 #   scripts/build-release.sh VERSION [STEP...]        e.g. scripts/build-release.sh 0.0.9
 #
-#   prepare   worktrees app/ and engine/ at tags vX.Y.Z (here) and touchbox-vX.Y.Z (qemu-ios)
+#   prepare   worktrees app/ and engine/ at tags vX.Y.Z (here) and prismocean-vX.Y.Z (qemu-ios)
 #   android   non-debuggable arm64 APK carrying the guest tools ($LT_GUEST_TOOLS)
 #   windows   the engine + FFmpeg cross-built with MinGW
 #   linux     the engine in the Debian 11 image (Docker), with the USB bridge and the libraries both load
@@ -26,13 +26,13 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$REPO/scripts/build.env" ] && . "$REPO/scripts/build.env"
 
-D=$HOME/Documents/TouchBox-Development
+D=$HOME/Documents/PrismOcean-Development
 : "${QEMU_IOS:=$HOME/git-projects/qemu-ios}"                         # engine repository (tags, subprojects)
 : "${LT_INPUTS:=$D/port-workspace/builds}"                           # prebuilt inputs, as for scripts/build.sh
 : "${LT_RELEASE_ROOT:=$D}"                                           # workspaces go in release-X.Y.Z here
 : "${LT_GUEST_TOOLS:=}"                                              # guest tools shipped and bundled; empty: built on $LT_MAC
 : "${LT_LINUX_INPUTS:=$LT_INPUTS/linux-desktop/bullseye-build01}"    # deps-full/ crypto/ mobile-private-runtime-ui15/
-: "${LT_LINUX_IMAGE:=touchbox-bullseye-collector08}"               # Debian 11 build image
+: "${LT_LINUX_IMAGE:=prismocean-bullseye-collector08}"               # Debian 11 build image
 : "${LT_APPIMAGE_TOOLS:=$LT_INPUTS/linux-desktop/dependencies/appimagetool-pinned01}"
 : "${LT_LINUX_CPUS:=$(nproc 2>/dev/null || sysctl -n hw.ncpu)}"     # the Linux build container's CPUs and jobs
 : "${LT_WIN_DEPS:=$D/release-0.0.10/win-deps}"                       # MinGW sysroot (copied; FFmpeg installs into it)
@@ -53,7 +53,7 @@ case "$1" in -h|--help) sed -n 2,23p "$0"; exit 0 ;; esac
 VER=${1#v}; V=v$VER; shift
 R=$LT_RELEASE_ROOT/release-$VER
 OUTD=$R/out
-GH_APP=https://github.com/LuckiestStarPixel/TouchBox.git
+GH_APP=https://github.com/LuckiestStarPixel/PrismOcean.git
 GH_ENGINE=https://github.com/blake-lucas/qemu-ios.git
 # Subprojects meson would download; copied in from $QEMU_IOS (git ignores them).
 SUBPROJECTS="berkeley-softfloat-3 berkeley-testfloat-3 keycodemapdb dtc slirp"
@@ -64,11 +64,11 @@ rev() { git -C "$1" rev-parse HEAD; }
 step_prepare() {
     local app_rev engine_rev
     app_rev=$(git -C "$REPO" rev-parse --verify -q "$V^{commit}") || { echo "tag $V first (git tag $V)" >&2; exit 1; }
-    engine_rev=$(git -C "$QEMU_IOS" rev-parse --verify -q "touchbox-$V^{commit}") ||
-        { echo "tag touchbox-$V in $QEMU_IOS first" >&2; exit 1; }
+    engine_rev=$(git -C "$QEMU_IOS" rev-parse --verify -q "prismocean-$V^{commit}") ||
+        { echo "tag prismocean-$V in $QEMU_IOS first" >&2; exit 1; }
     # The Mac fetches the commits from GitHub.
     [ -n "$(git -C "$REPO" branch -r --contains "$app_rev")" ] || { echo "push $V's commit first" >&2; exit 1; }
-    [ -n "$(git -C "$QEMU_IOS" branch -r --contains "$engine_rev")" ] || { echo "push touchbox-$V's commit first" >&2; exit 1; }
+    [ -n "$(git -C "$QEMU_IOS" branch -r --contains "$engine_rev")" ] || { echo "push prismocean-$V's commit first" >&2; exit 1; }
     mkdir -p "$OUTD"
     [ -e "$R/app" ] || git -C "$REPO" worktree add -q --detach "$R/app" "$app_rev"
     [ -e "$R/engine" ] || git -C "$QEMU_IOS" worktree add -q --detach "$R/engine" "$engine_rev"
@@ -98,10 +98,10 @@ step_android() {
     fi
     for f in armv6.itpack armv7.itpack it_seal; do need "$LT_GUEST_TOOLS/$f" "guest tools"; done
     QEMU_IOS="$R/engine" LT_GUEST_TOOLS="$LT_GUEST_TOOLS" LT_DEBUGGABLE=false \
-        LT_SOURCE_REFERENCE="${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/TouchBox/tree/$V}" \
+        LT_SOURCE_REFERENCE="${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/PrismOcean/tree/$V}" \
         bash "$R/app/scripts/build.sh" --clean android
-    local apk=$OUTD/TouchBox-$V-android-arm64.apk aapt
-    cp "$R/app/build/android/TouchBox-debug.apk" "$apk"
+    local apk=$OUTD/PrismOcean-$V-android-arm64.apk aapt
+    cp "$R/app/build/android/PrismOcean-debug.apk" "$apk"
     aapt=$(ls -d "$ANDROID_HOME"/build-tools/*/aapt | tail -1)
     if "$aapt" dump xmltree "$apk" AndroidManifest.xml | grep -q 'android:debuggable.*0xffffffff'; then
         echo "$apk is debuggable" >&2; exit 1
@@ -165,8 +165,8 @@ step_desktop() {
     bash "$R/app/scripts/release/build-desktop-linux.sh" > "$R/desktop-linux.log" 2>&1 ||
         { tail -30 "$R/desktop-linux.log" >&2; exit 1; }
     # The engine and the USB bridge from the linux step, with the libraries they load beyond the base system.
-    python3 "$R/app/scripts/release/package-desktop.py" "$d/TouchBox-$V-Linux-x86_64" --os linux \
-        --app "$R/app/target/bullseye/release/touchbox" --firmwarekit "$R/app/target/bullseye/release/firmwarekit" \
+    python3 "$R/app/scripts/release/package-desktop.py" "$d/PrismOcean-$V-Linux-x86_64" --os linux \
+        --app "$R/app/target/bullseye/release/prismocean" --firmwarekit "$R/app/target/bullseye/release/firmwarekit" \
         --engine "$a/libqemu-arm.so" --usbmuxd "$a/usbmuxd-qemu" --guest-tools "$tools" \
         --lib "$a/lib" --lib "$R/app/target/bullseye/sdl" --notices "engine=$n/linux/engine" --notices "usb=$n/linux/usb" \
         --notices "sdl=$R/app/target/bullseye/sdl-notices" --group-source "engine=$GH_ENGINE" \
@@ -180,17 +180,17 @@ step_desktop() {
         >> "$R/desktop-windows.log" 2>&1 || { tail -30 "$R/desktop-windows.log" >&2; exit 1; }
     (cd "$R/app" && CC_x86_64_pc_windows_gnu=x86_64-w64-mingw32-gcc-posix CXX_x86_64_pc_windows_gnu=x86_64-w64-mingw32-g++-posix \
         AR_x86_64_pc_windows_gnu=x86_64-w64-mingw32-ar cargo build --release --locked --target x86_64-pc-windows-gnu \
-        -p touchbox -p touchbox-firmware --features touchbox-services/vendored-openssl) >> "$R/desktop-windows.log" 2>&1 ||
+        -p prismocean -p prismocean-firmware --features prismocean-services/vendored-openssl) >> "$R/desktop-windows.log" 2>&1 ||
         { tail -30 "$R/desktop-windows.log" >&2; exit 1; }
     # The engine's runtime goes last, so its libwinpthread (which the engine and libstdc++ import from) wins over the
     # older one beside the USB bridge; package-desktop checks the bridge still finds what it imports.
     local w=$R/app/target/x86_64-pc-windows-gnu/release services=$LT_WIN_INPUTS/services-mobile01/bin
-    python3 "$R/app/scripts/release/package-desktop.py" "$d/TouchBox-$V-Windows-x86_64" --os windows \
-        --app "$w/touchbox.exe" --firmwarekit "$w/firmwarekit.exe" --engine "$d/win-engine/libqemu-arm.dll" \
-        --usbmuxd "$services/touchbox-usbmuxd.exe" --guest-tools "$tools" --lib "$services" --lib "$d/win-runtime" \
+    python3 "$R/app/scripts/release/package-desktop.py" "$d/PrismOcean-$V-Windows-x86_64" --os windows \
+        --app "$w/prismocean.exe" --firmwarekit "$w/firmwarekit.exe" --engine "$d/win-engine/libqemu-arm.dll" \
+        --usbmuxd "$services/prismocean-usbmuxd.exe" --guest-tools "$tools" --lib "$services" --lib "$d/win-runtime" \
         --notices "engine=$n/windows/engine" --notices "usb=$n/windows/usb" --group-source "engine=$GH_ENGINE" --onefile \
         > "$R/desktop-windows-package.log" 2>&1 || { tail -30 "$R/desktop-windows-package.log" >&2; exit 1; }
-    cp "$d/TouchBox-$V-Linux-x86_64.AppImage" "$d/TouchBox-$V-Windows-x86_64.exe" "$OUTD/"
+    cp "$d/PrismOcean-$V-Linux-x86_64.AppImage" "$d/PrismOcean-$V-Windows-x86_64.exe" "$OUTD/"
     ls -1 "$OUTD"/*.AppImage "$OUTD"/*Windows*.exe
 }
 
@@ -201,7 +201,7 @@ mac_get() { if [ "$LT_MAC" = local ]; then cp "$HOME/$1" "$2"; else scp -q "$LT_
 
 step_macos() {
     [ -n "$LT_MAC" ] || { echo "the macOS build runs on a Mac: set LT_MAC=user@host (or local on one)" >&2; exit 1; }
-    local m="$LT_MAC_ROOT/TouchBox-Release-$VER" out=TouchBox-$V-macOS-arm64 app_rev engine_rev
+    local m="$LT_MAC_ROOT/PrismOcean-Release-$VER" out=PrismOcean-$V-macOS-arm64 app_rev engine_rev
     local tools=${LT_GUEST_TOOLS:-$R/app/build/firmware-tools} n=$LT_DESKTOP_NOTICES ff
     need "$tools" "guest tools"; need "$LT_FFMPEG_ARCHIVE" "FFmpeg 9.0.1 archive"
     need "$n/linux/engine/qemu-ios" "engine notices"; need "$n/linux/usb" "USB bridge notices"
@@ -221,18 +221,18 @@ step_macos() {
             --openssl-prefix $LT_MAC_OPENSSL --ffmpeg-archive \$PWD/$ff > engine.log 2>&1 || { tail -30 engine.log; exit 1; }
         brew list sdl2 > /dev/null 2>&1 || brew install sdl2 > /dev/null
         brew list sdl3 > /dev/null 2>&1 || brew install sdl3 > /dev/null
-        (cd app && caffeinate -s cargo build --release --locked -p touchbox -p touchbox-firmware \
-            --features touchbox-services/vendored-openssl) > app.log 2>&1 || { tail -30 app.log; exit 1; }
-        $LT_MAC_PYTHON -B app/scripts/release/package-desktop.py \$PWD/TouchBox.app --os macos --app app/target/release/touchbox \
+        (cd app && caffeinate -s cargo build --release --locked -p prismocean -p prismocean-firmware \
+            --features prismocean-services/vendored-openssl) > app.log 2>&1 || { tail -30 app.log; exit 1; }
+        $LT_MAC_PYTHON -B app/scripts/release/package-desktop.py \$PWD/PrismOcean.app --os macos --app app/target/release/prismocean \
             --firmwarekit app/target/release/firmwarekit --engine engine/libqemu-arm.dylib --usbmuxd '$LT_MAC_VENDOR/MacOS/usbmuxd' \
             --guest-tools guest-tools --lib \$(brew --prefix sdl2)/lib/libSDL2-2.0.0.dylib --lib \$(brew --prefix sdl3)/lib/libSDL3.dylib \
             --notices engine=\$PWD/notices/engine --notices usb=\$PWD/notices/usb \
             --group-source engine=$GH_ENGINE > package.log 2>&1 || { tail -30 package.log; exit 1; }
-        codesign --verify --deep --strict TouchBox.app
+        codesign --verify --deep --strict PrismOcean.app
         # Homebrew's SDL2 is sdl2-compat, which loads SDL 3 as it loads, from beside it (@loader_path/libSDL3.dylib), and
         # aborts without it: the app quit as the Controls window opened. Load the bundled one as the app would.
-        $LT_MAC_PYTHON -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1])' TouchBox.app/Contents/Frameworks/libSDL2-2.0.0.dylib
-        ditto -c -k --keepParent TouchBox.app $out.zip"
+        $LT_MAC_PYTHON -c 'import ctypes, sys; ctypes.CDLL(sys.argv[1])' PrismOcean.app/Contents/Frameworks/libSDL2-2.0.0.dylib
+        ditto -c -k --keepParent PrismOcean.app $out.zip"
     mac_get "$m/$out.zip" "$OUTD/"
     echo "$OUTD/$out.zip"
 }
@@ -249,12 +249,12 @@ step_publish() {
     need "$notes" "release notes"
     grep -q CHECKSUMS "$notes" && { echo "run finish first: NOTES.md has no checksums" >&2; exit 1; }
     title=$(head -1 "$notes" | sed 's/^# *//')
-    for f in TouchBox-$V-android-arm64.apk TouchBox-$V-Linux-x86_64.AppImage TouchBox-$V-Windows-x86_64.exe \
-             TouchBox-$V-macOS-arm64.zip armv6.itpack armv7.itpack TouchBox-$V-source.tar.gz qemu-ios-$V-source.tar.gz \
+    for f in PrismOcean-$V-android-arm64.apk PrismOcean-$V-Linux-x86_64.AppImage PrismOcean-$V-Windows-x86_64.exe \
+             PrismOcean-$V-macOS-arm64.zip armv6.itpack armv7.itpack PrismOcean-$V-source.tar.gz qemu-ios-$V-source.tar.gz \
              SHA256SUMS RELEASE-MANIFEST.json LICENSE.txt; do need "$OUTD/$f" "package"; assets+=("$OUTD/$f"); done
     (cd "$OUTD" && sha256sum -c --quiet SHA256SUMS)
     git -C "$REPO" push -q origin "$V"
-    git -C "$QEMU_IOS" push -q origin "touchbox-$V"
+    git -C "$QEMU_IOS" push -q origin "prismocean-$V"
     local pre=(); [ "$LT_PRERELEASE" = true ] && pre=(--prerelease)
     (cd "$REPO" && gh release create "$V" --verify-tag "${pre[@]}" --title "$title" --notes-file "$notes" "${assets[@]}")
 }

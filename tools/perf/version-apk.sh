@@ -1,9 +1,9 @@
 #!/bin/bash
 # Build a released version as a side-by-side APK, for A/B regression tests between versions on one phone.
 #   tools/perf/version-apk.sh VERSION [APP_REV ENGINE_REV]
-# Builds tag vVERSION (engine touchbox-vVERSION), or the given revisions, into $LT_AB_ROOT/VERSION and writes
-# $LT_AB_ROOT/TouchBox-VERSION-ab.apk: non-debuggable, package org.touchbox.android.vXYZ ("TouchBox VERSION"),
-# its own data beside the regular app. Install, then measure with LT_PKG=org.touchbox.android.vXYZ fcbench.py -.
+# Builds tag vVERSION (engine prismocean-vVERSION), or the given revisions, into $LT_AB_ROOT/VERSION and writes
+# $LT_AB_ROOT/PrismOcean-VERSION-ab.apk: non-debuggable, package org.prismocean.android.vXYZ ("PrismOcean VERSION"),
+# its own data beside the regular app. Install, then measure with LT_PKG=org.prismocean.android.vXYZ fcbench.py -.
 #
 # The build is laid out as build-release.sh lays out a release ($R/app beside $R/engine, objects in $R/app/build),
 # because the engine's profile (PGO) names static functions by their source path relative to the object tree: the
@@ -12,8 +12,8 @@
 # (release-VERSION); set LT_GUEST_TOOLS / LT_ENGINE_KIT otherwise.
 set -euo pipefail
 V=${1:?usage: version-apk.sh VERSION [APP_REV ENGINE_REV]}
-APP_REV=${2:-v$V}; ENGINE_REV=${3:-touchbox-v$V}
-DEV=$HOME/Documents/TouchBox-Development
+APP_REV=${2:-v$V}; ENGINE_REV=${3:-prismocean-v$V}
+DEV=$HOME/Documents/PrismOcean-Development
 ROOT=${LT_AB_ROOT:-$DEV/ab}; R=$ROOT/$V
 APP_REPO=$(cd "$(dirname "$0")/../.." && pwd); ENGINE_REPO=${QEMU_IOS_REPO:-$HOME/git-projects/qemu-ios}
 REL=$DEV/release-$V
@@ -41,17 +41,17 @@ if grep -q LT_ENGINE_KIT "$R/app/scripts/build.sh"; then
     env+=(LT_ENGINE_KIT="$kit")
 fi
 if grep -q LT_APP_ID_SUFFIX "$R/app/scripts/build.sh"; then
-    env+=(LT_APP_ID_SUFFIX="$SUFFIX" LT_APP_LABEL="TouchBox $V")
+    env+=(LT_APP_ID_SUFFIX="$SUFFIX" LT_APP_LABEL="PrismOcean $V")
 else
     # Older versions have no side-by-side option: rename the package in the worktree.
-    sed -i "s/applicationId = \"org.touchbox.android\"\$/applicationId = \"org.touchbox.android$SUFFIX\"/" \
+    sed -i "s/applicationId = \"org.prismocean.android\"\$/applicationId = \"org.prismocean.android$SUFFIX\"/" \
         "$R/app/Android/app/build.gradle.kts"
-    sed -i "s/<application android:label=\"TouchBox\"/<application android:label=\"TouchBox $V\"/" \
+    sed -i "s/<application android:label=\"PrismOcean\"/<application android:label=\"PrismOcean $V\"/" \
         "$R/app/Android/app/src/main/AndroidManifest.xml"
-    grep -q "org.touchbox.android$SUFFIX" "$R/app/Android/app/build.gradle.kts" ||
+    grep -q "org.prismocean.android$SUFFIX" "$R/app/Android/app/build.gradle.kts" ||
         { echo "could not rename the package in $R/app" >&2; exit 1; }
 fi
 (cd "$R/app" && env "${env[@]}" bash scripts/build.sh android > "$R/build.log" 2>&1) ||
     { tail -20 "$R/build.log" >&2; exit 1; }
-cp "$R/app/build/android/TouchBox-debug.apk" "$ROOT/TouchBox-$V-ab.apk"
-echo "$ROOT/TouchBox-$V-ab.apk (org.touchbox.android$SUFFIX)"
+cp "$R/app/build/android/PrismOcean-debug.apk" "$ROOT/PrismOcean-$V-ab.apk"
+echo "$ROOT/PrismOcean-$V-ab.apk (org.prismocean.android$SUFFIX)"

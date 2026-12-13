@@ -87,7 +87,7 @@ touch 1G and the original iPhone (white screen, see COMPATIBILITY.md). iOS 7 ski
 - [ ] Assassin's Creed: Altair's Chronicles holds ~19–20 fps on the Pixel 10, which may be the game's
   own cap (as Asphalt 5's 25 is). The overlay shows the guest CPU at 50–60% while the engine reports
   95–100%: find where the engine time goes that the guest does not account for (frame inspector
-  capture `touchbox-hitch-20261019-225636.zip`, then a simpleperf profile), and confirm the cap on the
+  capture `prismocean-hitch-20261019-225636.zip`, then a simpleperf profile), and confirm the cap on the
   desktop. An audio loop was seen once; reopening the app cleared it.
 - [ ] Jetpack hitches on the Poco (PERFORMANCE.md, "Hitches in Jetpack's title"; capture tools in
   PROFILING.md). Leads, by evidence:
@@ -168,7 +168,7 @@ touch 1G and the original iPhone (white screen, see COMPATIBILITY.md). iOS 7 ski
 
 ## Cleanup
 
-- [ ] Port `tools/compat` to `touchbox prepare`/`run` and Android's own preparation (docs/COMPATIBILITY.md).
+- [ ] Port `tools/compat` to `prismocean prepare`/`run` and Android's own preparation (docs/COMPATIBILITY.md).
 - [ ] The core still reads `.itbase` archives (`lt_import_archive*` in `Portable/src/Storage.cpp`), which its
   tests use and `lt_library_import` still falls back to for a source that isn't a folder (`Portable/src/Library.cpp`):
   move those tests' fixtures to prepared folders, then drop the archive reader.
@@ -176,7 +176,7 @@ touch 1G and the original iPhone (white screen, see COMPATIBILITY.md). iOS 7 ski
 ## Android bugs seen, not yet fixed
 
 - [ ] Stop was seen disabled once after Store use; not reproduced. (unverified)
-- [ ] The Store's install queue keeps the guest running with TouchBox off screen (then pauses it when the
+- [ ] The Store's install queue keeps the guest running with PrismOcean off screen (then pauses it when the
   queue is empty); not yet tried on a phone. Guest audio is not muted meanwhile, and Android 14+ ends a
   `dataSync` foreground service after six hours a day. (unverified)
 - [ ] Some catalog apps marked compatible need iOS 4 APIs (Doodle Jump 3.x: GCD; the n72 search row

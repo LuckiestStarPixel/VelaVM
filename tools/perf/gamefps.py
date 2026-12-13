@@ -3,7 +3,7 @@
 SurfaceView. usage: gamefps.py SECONDS [--series] (ANDROID_SERIAL set; the game must be on screen).
 --series prints one fps figure per second instead, to see a rate that swings."""
 import os, re, subprocess, sys, time
-PKG = os.environ.get("LT_PKG", "org.touchbox.android")  # LT_PKG: a side-by-side install
+PKG = os.environ.get("LT_PKG", "org.prismocean.android")  # LT_PKG: a side-by-side install
 def sh(*a): return subprocess.run(["adb", "shell", *a], capture_output=True, text=True).stdout
 secs = float(sys.argv[1]) if len(sys.argv) > 1 else 20
 def frames(out):

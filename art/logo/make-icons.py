@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Render the TouchBox logo into every place that ships it.
+"""Render the PrismOcean logo into every place that ships it.
 
-The artwork is `touchbox-icon.svg` (the app mark) and `touchbox-logo.svg` (the mark with the wordmark).
+The artwork is `prismocean-icon.svg` (the app mark) and `prismocean-logo.svg` (the mark with the wordmark).
 This script only needs Chrome or Edge to rasterise SVG: every size is rendered by a tiny HTML
 page that draws the SVG at the wanted pixel size, screenshotted headless, so no Python imaging library is
 involved.
 
 Outputs:
-  crates/touchbox/assets/icon/touchbox.png   512 px, the window icon and the Linux AppImage's
-  crates/touchbox/assets/icon/touchbox.ico   Windows: 16, 20, 24, 32, 40, 48, 64, 128, 256, PNG-compressed
-  crates/touchbox/assets/icon/touchbox.icns  macOS: 128, 256, 512, 1024
+  crates/prismocean/assets/icon/prismocean.png   512 px, the window icon and the Linux AppImage's
+  crates/prismocean/assets/icon/prismocean.ico   Windows: 16, 20, 24, 32, 40, 48, 64, 128, 256, PNG-compressed
+  crates/prismocean/assets/icon/prismocean.icns  macOS: 128, 256, 512, 1024
   Android/app/src/main/res/drawable-nodpi/   adaptive launcher layers at 432 px (108 dp at xxxhdpi):
                                              a full-bleed background and the phone inside the 72 dp safe zone,
                                              plus a one-colour monochrome layer for Android 13 themed icons.
@@ -27,9 +27,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
-DESKTOP = ROOT / "crates/touchbox/assets/icon"
+DESKTOP = ROOT / "crates/prismocean/assets/icon"
 ANDROID = ROOT / "Android/app/src/main/res/drawable-nodpi"
-ICON = HERE / "touchbox-icon.svg"
+ICON = HERE / "prismocean-icon.svg"
 
 ICO_SIZES = (16, 20, 24, 32, 40, 48, 64, 128, 256)
 ICNS_CHUNKS = ((b"ic07", 128), (b"ic08", 256), (b"ic09", 512), (b"ic10", 1024))
@@ -152,9 +152,9 @@ def main():
             out = tmp / f"icon-{size}.png"
             render_icon(edge, size, out)
             pngs[size] = out.read_bytes()
-        (DESKTOP / "touchbox.png").write_bytes(pngs[512])
-        write_ico([(n, pngs[n]) for n in ICO_SIZES], DESKTOP / "touchbox.ico")
-        write_icns([(n, pngs[n]) for n in (128, 256, 512, 1024)], DESKTOP / "touchbox.icns")
+        (DESKTOP / "prismocean.png").write_bytes(pngs[512])
+        write_ico([(n, pngs[n]) for n in ICO_SIZES], DESKTOP / "prismocean.ico")
+        write_icns([(n, pngs[n]) for n in (128, 256, 512, 1024)], DESKTOP / "prismocean.icns")
 
         for name, out_name, background in (
             ("background", "ic_launcher_background.png", "transparent"),
@@ -165,7 +165,7 @@ def main():
             render_layer(edge, name, ANDROID_SIZE, out, background)
             (ANDROID / out_name).write_bytes(out.read_bytes())
 
-    print("wrote", DESKTOP / "touchbox.png", DESKTOP / "touchbox.ico", DESKTOP / "touchbox.icns")
+    print("wrote", DESKTOP / "prismocean.png", DESKTOP / "prismocean.ico", DESKTOP / "prismocean.icns")
     print("wrote", ANDROID / "ic_launcher_background.png", "and two layers")
 
 

@@ -34,7 +34,7 @@ def fetch(url, expected, dest):
     for attempt in range(4):
         try:
             part = dest.with_suffix(dest.suffix + '.part')
-            request = urllib.request.Request(url, headers={'User-Agent': 'touchbox-ci'})
+            request = urllib.request.Request(url, headers={'User-Agent': 'prismocean-ci'})
             with urllib.request.urlopen(request, timeout=120) as response, open(part, 'wb') as out:
                 while block := response.read(1 << 20):
                     out.write(block)

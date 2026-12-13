@@ -38,24 +38,24 @@ def itpack_manifest(path):
 
 
 app_rev, engine_rev = rev(app), rev(engine)
-for repo, prefix, name in ((app, 'TouchBox-' + VERSION, 'TouchBox-' + VERSION + '-source.tar.gz'),
-                           (engine, 'qemu-ios-touchbox-' + VERSION, 'qemu-ios-' + VERSION + '-source.tar.gz')):
+for repo, prefix, name in ((app, 'PrismOcean-' + VERSION, 'PrismOcean-' + VERSION + '-source.tar.gz'),
+                           (engine, 'qemu-ios-prismocean-' + VERSION, 'qemu-ios-' + VERSION + '-source.tar.gz')):
     subprocess.run(['git', 'archive', '--format=tar.gz', '--prefix=' + prefix + '/', '-o', out / name, 'HEAD'],
                    cwd=repo, check=True)
 shutil.copy2(app / 'LICENSE', out / 'LICENSE.txt')
 for arch in ('armv6', 'armv7'):  # published for reference: every package carries its own
     shutil.copy2(GUEST / (arch + '.itpack'), out / (arch + '.itpack'))
 
-apk = out / ('TouchBox-' + VERSION + '-android-arm64.apk')
+apk = out / ('PrismOcean-' + VERSION + '-android-arm64.apk')
 with zipfile.ZipFile(apk) as z:
     for arch in ('armv6', 'armv7'):
         inside = hashlib.sha256(z.read('assets/guest-tools/' + arch + '.itpack')).hexdigest()
         assert inside == sha(GUEST / (arch + '.itpack')), arch + '.itpack in the APK differs from ' + str(GUEST)
 tools = itpack_manifest(out / 'armv6.itpack')
 
-files = ['TouchBox-' + VERSION + '-android-arm64.apk', 'TouchBox-' + VERSION + '-Linux-x86_64.AppImage',
-         'TouchBox-' + VERSION + '-Windows-x86_64.exe', 'TouchBox-' + VERSION + '-macOS-arm64.zip',
-         'armv6.itpack', 'armv7.itpack', 'TouchBox-' + VERSION + '-source.tar.gz', 'qemu-ios-' + VERSION + '-source.tar.gz']
+files = ['PrismOcean-' + VERSION + '-android-arm64.apk', 'PrismOcean-' + VERSION + '-Linux-x86_64.AppImage',
+         'PrismOcean-' + VERSION + '-Windows-x86_64.exe', 'PrismOcean-' + VERSION + '-macOS-arm64.zip',
+         'armv6.itpack', 'armv7.itpack', 'PrismOcean-' + VERSION + '-source.tar.gz', 'qemu-ios-' + VERSION + '-source.tar.gz']
 records = [dict(file=f, bytes=(out / f).stat().st_size, sha256=sha(out / f)) for f in files]
 manifest = dict(version=VERSION, status='alpha' if os.environ.get('LT_PRERELEASE') == 'false' else 'provisional alpha (pre-release)',
                 application_revision=app_rev, engine_revision=engine_rev,

@@ -1,0 +1,20 @@
+[package]
+name = "prismocean-services"
+description = "Guest device services over the emulated USB cable: usbmux, lockdown, AFC, installation proxy"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+# Build OpenSSL from source (packaged builds); otherwise the system library is used.
+vendored-openssl = ["openssl/vendored", "prismocean-core/vendored-openssl"]
+
+[dependencies]
+prismocean-catalog = { path = "../prismocean-catalog" }
+prismocean-core = { path = "../prismocean-core" }
+openssl = "0.10"
+plist = "1"
+serde_json = "1"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"

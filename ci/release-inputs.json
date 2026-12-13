@@ -37,7 +37,7 @@
       "extract": true
     },
     "macos-usb-bridge": {
-      "comment": "The LightTouchMac app, whose usbmuxd (Contents/MacOS/usbmuxd) and the libraries it loads TouchBox.app carries",
+      "comment": "The LightTouchMac app, whose usbmuxd (Contents/MacOS/usbmuxd) and the libraries it loads PrismOcean.app carries",
       "url": "https://github.com/samhenrigold/LightTouchMac/releases/download/v1.0-2026.11.16/LightTouchMac-universal.zip",
       "sha256": "35bcf3be007711c113ae6c704acec66efcebe9272092bf18f10050942dc86cbf",
       "save": "LightTouchMac-universal.zip"

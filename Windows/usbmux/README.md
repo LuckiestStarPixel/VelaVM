@@ -1,7 +1,7 @@
 # Windows USB bridge
 
-`touchbox-usbmuxd.exe`, the Windows build of the private usbmuxd-qemu daemon, and its owned libusbmuxd: the
-bridge between the engine and the desktop app's services (crates/touchbox-services). The app starts it as a
+`prismocean-usbmuxd.exe`, the Windows build of the private usbmuxd-qemu daemon, and its owned libusbmuxd: the
+bridge between the engine and the desktop app's services (crates/prismocean-services). The app starts it as a
 child, binds readiness to that child and stops it through its stdin. The release packages the built `bin`
 directory (the `services-mobile01` input of scripts/build-release.sh). The notes below record how it was built.
 

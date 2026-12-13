@@ -2,7 +2,7 @@
 """Game fps for an APK: install it, boot to the lock screen, unlock, open Home page 2, run a
 game's launch steps and measure delivered fps with gamefps.py.
 usage: fcbench.py APK [SECONDS] [GAME] (ANDROID_SERIAL set; the game installed in the guest)
-APK "-" measures the installed app as it is; LT_PKG names a side-by-side install (org.touchbox.android.NAME).
+APK "-" measures the installed app as it is; LT_PKG names a side-by-side install (org.prismocean.android.NAME).
 GAME: a preset below, default jetpack (Jetpack Joyride's title); each follows one phone's Home page 2 (Poco since
 2026-10-20: Doodle Jump, Flight Control, JellyCar, Jetpack / Bike or Die!, Cut the Rope, N.O.V.A., Asphalt 5; Pixel:
 Doodle Jump, JellyCar). Check what was measured with FC_SHOT=file.png; FC_SERIES=1 prints fps per second.
@@ -74,7 +74,7 @@ if "FC_ENV" in os.environ:
     lines = "\\n".join(os.environ["FC_ENV"].split())
     subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'printf \"{lines}\\\\n\" > files/debug-env'"], check=True)
 if os.environ.get("FC_FRAMES"):  # read by the engine at start; kept beside any other debug-env lines
-    line = "LT_FRAME_LOG=/data/user/0/org.touchbox.android/files/frames.log"
+    line = "LT_FRAME_LOG=/data/user/0/org.prismocean.android/files/frames.log"
     subprocess.run(["adb", "shell", f"run-as {PKG} sh -c 'grep -q LT_FRAME_LOG files/debug-env 2>/dev/null || echo {line} >> files/debug-env'"], check=True)
 subprocess.run([sys.executable, os.path.join(D, "inappfps.py"), "--boot-only"], check=True)
 # One Power tap wakes the guest to the lock screen, which re-sleeps within ~5 s, so poll for it and

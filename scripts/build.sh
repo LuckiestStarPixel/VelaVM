@@ -7,7 +7,7 @@
 #
 #   linux-engine   build/linux/libqemu-arm.so                  x86_64 engine (qemu-ios, portable board)
 #   android-engine build/android/engine/arm64-v8a/              arm64 engine, libc++_shared.so, notices
-#   android        build/android/TouchBox-debug.apk (+ engine) arm64 debug APK (LT_ANDROID_ENGINE: a prebuilt
+#   android        build/android/PrismOcean-debug.apk (+ engine) arm64 debug APK (LT_ANDROID_ENGINE: a prebuilt
 #                                                             engine; LT_APP_ID_SUFFIX/LT_APP_LABEL: a side-by-side install)
 #   android-test   Android app unit tests (Gradle testDebugUnitTest; inputs as for android)
 #   portable-tests build/obj/portable-tests (ctest)            Portable/ unit tests
@@ -30,7 +30,7 @@ REPO="$(cd "$(dirname "$0")/.." && pwd)"
 [ -f "$REPO/scripts/build.env" ] && . "$REPO/scripts/build.env"
 
 : "${QEMU_IOS:=$HOME/git-projects/qemu-ios}"                                      # engine source
-: "${LT_INPUTS:=$HOME/Documents/TouchBox-Development/port-workspace/builds}"   # prebuilt deps
+: "${LT_INPUTS:=$HOME/Documents/PrismOcean-Development/port-workspace/builds}"   # prebuilt deps
 : "${ANDROID_HOME:=$HOME/Android/Sdk}"
 : "${ANDROID_NDK_VERSION:=28.2.13676358}"
 : "${JAVA_HOME:=/usr/lib/jvm/java-17-openjdk-amd64}"
@@ -173,9 +173,9 @@ build_android() {
         -PnetworkDeps="$LT_INPUTS/backend/deps/arm64-v8a/prefix" \
         -PengineRoot="$engine" -PfirmwareKitDir="$OUT/firmwarekit/android" \
         -PengineNoticeArm64="$engine/arm64-v8a/notices" \
-        -PappIdSuffix="${LT_APP_ID_SUFFIX:-}" -PappLabel="${LT_APP_LABEL:-TouchBox}" \
+        -PappIdSuffix="${LT_APP_ID_SUFFIX:-}" -PappLabel="${LT_APP_LABEL:-PrismOcean}" \
         -PsourceRevision="$(git -C "$REPO" rev-parse HEAD)" \
-        -PsourceReference="${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/TouchBox/tree/$(git -C "$REPO" branch --show-current)}" \
+        -PsourceReference="${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/PrismOcean/tree/$(git -C "$REPO" branch --show-current)}" \
         -PbuildRoot="$OBJ/android-gradle" -PmobileServicesArm64="$w/mobile-android/arm64-v8a" \
         -PfrontendNotices="$w/product/frontend-inputs-15" \
         -PfrontendNoticesSha256=88918185b1a3ba3ea1b4c910c8b7dde56391597574f53824a160fef45d2b76a7 \
@@ -186,24 +186,24 @@ build_android() {
         -Pdebuggable="$LT_DEBUGGABLE" -Pprofileable="$LT_PROFILEABLE" "${guest[@]}" "${lint[@]}" "${ANDROID_TASK:-:app:assembleDebug}" > "$OBJ/android-gradle.out" 2>&1) ||
         { grep -A12 "What went wrong" "$OBJ/android-gradle.out" >&2 || tail -30 "$OBJ/android-gradle.out" >&2; exit 1; }
     [ -n "${ANDROID_TASK:-}" ] && { grep -E "tests completed|BUILD" "$OBJ/android-gradle.out" || true; return; }
-    cp "$OBJ/android-gradle/app/outputs/apk/debug/app-debug.apk" "$OUT/android/TouchBox-debug.apk"
-    echo "$OUT/android/TouchBox-debug.apk"
+    cp "$OBJ/android-gradle/app/outputs/apk/debug/app-debug.apk" "$OUT/android/PrismOcean-debug.apk"
+    echo "$OUT/android/PrismOcean-debug.apk"
 }
 
 build_portable_tests() {
     log "portable-tests"
-    cmake -S "$REPO/Portable" -B "$OBJ/portable-tests" -DTOUCHBOX_QEMU_SOURCE="$QEMU_IOS" \
-        -DTOUCHBOX_BUILD_TESTS=ON > "$OBJ/portable-tests.cmake.out"
+    cmake -S "$REPO/Portable" -B "$OBJ/portable-tests" -DPRISMOCEAN_QEMU_SOURCE="$QEMU_IOS" \
+        -DPRISMOCEAN_BUILD_TESTS=ON > "$OBJ/portable-tests.cmake.out"
     cmake --build "$OBJ/portable-tests" -j"$JOBS" > "$OBJ/portable-tests.build.out" 2>&1 ||
         { tail -30 "$OBJ/portable-tests.build.out" >&2; exit 1; }
     (cd "$OBJ/portable-tests" && ctest --output-on-failure | tail -3)
 }
 
-# firmwarekit (crates/touchbox-firmware, Rust) builds a device from an IPSW on every platform. Its preparation boots
+# firmwarekit (crates/prismocean-firmware, Rust) builds a device from an IPSW on every platform. Its preparation boots
 # run the engine library itself (`firmwarekit oneshot`: $LTM_QEMU_DYLIB, else libqemu-arm beside it), Android's too.
 build_firmwarekit() {
     log "firmwarekit (linux)"
-    (cd "$REPO" && cargo build --release -p touchbox-firmware --bin firmwarekit 2>&1 | tail -3)
+    (cd "$REPO" && cargo build --release -p prismocean-firmware --bin firmwarekit 2>&1 | tail -3)
     mkdir -p "$OUT/firmwarekit/linux"
     cp "$REPO/target/release/firmwarekit" "$OUT/firmwarekit/linux/"
     ls -la "$OUT/firmwarekit/linux"
@@ -215,12 +215,12 @@ build_firmwarekit_android() {
     log "firmwarekit (android arm64)"
     (cd "$REPO" && CC_aarch64_linux_android="$NDK_BIN/aarch64-linux-android29-clang" AR_aarch64_linux_android="$NDK_BIN/llvm-ar" \
         CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_BIN/aarch64-linux-android29-clang" \
-        cargo build --release --target aarch64-linux-android -p touchbox-firmware --bin firmwarekit 2>&1 | tail -3)
+        cargo build --release --target aarch64-linux-android -p prismocean-firmware --bin firmwarekit 2>&1 | tail -3)
     mkdir -p "$OUT/firmwarekit/android"
     cp "$REPO/target/aarch64-linux-android/release/firmwarekit" "$OUT/firmwarekit/android/"
     "$NDK_BIN/llvm-strip" "$OUT/firmwarekit/android/firmwarekit"
-    python3 "$REPO/crates/touchbox-firmware/stage-notices.py" "$OUT/firmwarekit/android/licenses" --target aarch64-linux-android \
-        --source-reference "${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/TouchBox/tree/$(git -C "$REPO" branch --show-current)}"
+    python3 "$REPO/crates/prismocean-firmware/stage-notices.py" "$OUT/firmwarekit/android/licenses" --target aarch64-linux-android \
+        --source-reference "${LT_SOURCE_REFERENCE:-https://github.com/LuckiestStarPixel/PrismOcean/tree/$(git -C "$REPO" branch --show-current)}"
     ls -la "$OUT/firmwarekit/android"
 }
 

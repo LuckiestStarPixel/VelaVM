@@ -6,7 +6,7 @@ every run starts from that state.
 
 ## Baseline, 2026-11-02 (develop 7a38c41c, engine 123cd6d9bb = v0.0.13)
 
-Hosts: Poco F3 (Snapdragon 870, on the charger, debuggable `org.touchbox.android.bench`) and the Linux build VM
+Hosts: Poco F3 (Snapdragon 870, on the charger, debuggable `org.prismocean.android.bench`) and the Linux build VM
 (headless; guest GL through llvmpipe, so GPU-heavy games are host-bound there). 20 s of frames after each game
 settles; fps (1% low). Only cells whose screenshots show the game itself are listed.
 

@@ -99,8 +99,8 @@ tools/guestbench/android.sh results          # the newest pass's lines from the 
 Poco F3 layout preset: `python3 tools/perf/fcbench.py APK 0 ltbench` boots, unlocks and taps the icon
 without sampling fps on the static results screen.
 
-On the desktop, install the IPA through the app's Install IPA path (or headless: `touchbox run ID --install
-LTBench.ipa`), tap the icon, and read the `[ltbench]` lines from the engine log (`touchbox run` prints it to the
+On the desktop, install the IPA through the app's Install IPA path (or headless: `prismocean run ID --install
+LTBench.ipa`), tap the icon, and read the `[ltbench]` lines from the engine log (`prismocean run` prints it to the
 console).
 
 Results go to the engine log through the QEMU_CALL log channel (the same one the GLES shim

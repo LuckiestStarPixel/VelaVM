@@ -20,7 +20,7 @@ def main():
     args.evidence.mkdir(parents=True, exist_ok=False)
     results = []
     for original_mode in (0o700, 0o2775):
-        with tempfile.TemporaryDirectory(prefix='touchbox-private-daemon-') as scratch:
+        with tempfile.TemporaryDirectory(prefix='prismocean-private-daemon-') as scratch:
             root = Path(scratch)
             pairing = root / 'pairing'
             pairing.mkdir()

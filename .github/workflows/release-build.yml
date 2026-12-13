@@ -3,9 +3,9 @@ name: Release builds
 # Builds the packages scripts/build-release.sh makes, on GitHub's runners, from this commit, an engine commit of
 # blake-lucas/qemu-ios and the guest tools of a "Guest packages" run (guest-package.yml):
 #
-#   android  TouchBox-vVER-android-arm64.apk (non-debuggable)          ubuntu-24.04, the android step
-#   desktop  TouchBox-vVER-Linux-x86_64.AppImage, -Windows-x86_64.exe   ubuntu-24.04, the windows, linux, desktop steps
-#   macos    TouchBox-vVER-macOS-arm64.zip                              macOS (xcode-27), the macos step with LT_MAC=local
+#   android  PrismOcean-vVER-android-arm64.apk (non-debuggable)          ubuntu-24.04, the android step
+#   desktop  PrismOcean-vVER-Linux-x86_64.AppImage, -Windows-x86_64.exe   ubuntu-24.04, the windows, linux, desktop steps
+#   macos    PrismOcean-vVER-macOS-arm64.zip                              macOS (xcode-27), the macos step with LT_MAC=local
 #
 # Each job runs build-release.sh's own steps in a workspace laid out as on the development machine
 # (release-VER/{app,engine}). The dependency prefixes are built here from their pinned recipes (engine
@@ -82,7 +82,7 @@ jobs:
           [ -n "$version" ] || version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)-ci.$GITHUB_RUN_NUMBER"
           platforms="${IN_PLATFORMS:-android,desktop,macos}"
           { echo "version=$version"; echo "engine=$engine"; echo "guest_run=$guest"; echo "platforms=$platforms"; } >> "$GITHUB_OUTPUT"
-          echo "### TouchBox $version" >> "$GITHUB_STEP_SUMMARY"
+          echo "### PrismOcean $version" >> "$GITHUB_STEP_SUMMARY"
           echo "app \`$GITHUB_SHA\`, engine \`$engine\` ($ref), guest tools from run $guest, platforms $platforms" >> "$GITHUB_STEP_SUMMARY"
 
   desktop:
@@ -127,7 +127,7 @@ jobs:
           gh run download "${{ needs.setup.outputs.guest_run }}" -R "$GITHUB_REPOSITORY" -n guest-tools -D "$CI_ROOT/guest-tools"
           cat "$CI_ROOT/guest-tools/VERSION"
       - name: Linux build image
-        run: docker build -q -t touchbox-linux-build -f release-$VER/app/scripts/release/linux-build.Dockerfile release-$VER/app/scripts/release
+        run: docker build -q -t prismocean-linux-build -f release-$VER/app/scripts/release/linux-build.Dockerfile release-$VER/app/scripts/release
       - name: Linux dependency recipes
         id: linux-recipes
         run: |
@@ -146,7 +146,7 @@ jobs:
         if: steps.linux-deps.outputs.cache-hit != 'true'
         run: |
           LT_TRIM=1 bash release-$VER/app/scripts/release/build-linux-inputs.sh release-$VER/engine \
-            "$CI_ROOT/builds/linux-desktop/bullseye-build01" touchbox-linux-build
+            "$CI_ROOT/builds/linux-desktop/bullseye-build01" prismocean-linux-build
           du -sh "$CI_ROOT/builds/linux-desktop/bullseye-build01"
       - name: Windows, Linux and desktop steps
         env:
@@ -156,7 +156,7 @@ jobs:
           LT_GUEST_TOOLS: ${{ github.workspace }}/ci-inputs/guest-tools
           LT_WIN_DEPS: ${{ github.workspace }}/ci-inputs/win-deps
           LT_DESKTOP_NOTICES: ${{ github.workspace }}/ci-inputs/notices
-          LT_LINUX_IMAGE: touchbox-linux-build
+          LT_LINUX_IMAGE: prismocean-linux-build
           LT_JOBS: "4"
         run: |
           set -o pipefail
@@ -172,15 +172,15 @@ jobs:
           ls -la release-$VER/out
       - uses: actions/upload-artifact@v6
         with:
-          name: TouchBox-v${{ env.VER }}-Linux-x86_64
-          path: release-${{ env.VER }}/out/TouchBox-v${{ env.VER }}-Linux-x86_64.AppImage
+          name: PrismOcean-v${{ env.VER }}-Linux-x86_64
+          path: release-${{ env.VER }}/out/PrismOcean-v${{ env.VER }}-Linux-x86_64.AppImage
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
       - uses: actions/upload-artifact@v6
         with:
-          name: TouchBox-v${{ env.VER }}-Windows-x86_64
-          path: release-${{ env.VER }}/out/TouchBox-v${{ env.VER }}-Windows-x86_64.exe
+          name: PrismOcean-v${{ env.VER }}-Windows-x86_64
+          path: release-${{ env.VER }}/out/PrismOcean-v${{ env.VER }}-Windows-x86_64.exe
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -308,8 +308,8 @@ jobs:
             exit 1; }
       - uses: actions/upload-artifact@v6
         with:
-          name: TouchBox-v${{ env.VER }}-android-arm64
-          path: release-${{ env.VER }}/out/TouchBox-v${{ env.VER }}-android-arm64.apk
+          name: PrismOcean-v${{ env.VER }}-android-arm64
+          path: release-${{ env.VER }}/out/PrismOcean-v${{ env.VER }}-android-arm64.apk
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -371,8 +371,8 @@ jobs:
           bash release-$VER/app/scripts/build-release.sh "$VER" macos
       - uses: actions/upload-artifact@v6
         with:
-          name: TouchBox-v${{ env.VER }}-macOS-arm64
-          path: release-${{ env.VER }}/out/TouchBox-v${{ env.VER }}-macOS-arm64.zip
+          name: PrismOcean-v${{ env.VER }}-macOS-arm64
+          path: release-${{ env.VER }}/out/PrismOcean-v${{ env.VER }}-macOS-arm64.zip
           if-no-files-found: error
           retention-days: 14
           compression-level: 0
@@ -380,6 +380,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: macos-logs
-          path: ~/mac-build/TouchBox-Release-${{ env.VER }}/*.log
+          path: ~/mac-build/PrismOcean-Release-${{ env.VER }}/*.log
           if-no-files-found: ignore
           retention-days: 7

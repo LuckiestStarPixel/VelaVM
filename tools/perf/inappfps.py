@@ -4,7 +4,7 @@ unlocks, flings Home pages, and reads SurfaceFlinger's present timestamps for th
 guest SurfaceView. usage: inappfps.py [--no-start] [--swipes N] [--stop]"""
 import argparse, os, re, subprocess, sys, time, struct, statistics
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
-PKG = os.environ.get("LT_PKG", "org.touchbox.android")  # LT_PKG: a side-by-side install
+PKG = os.environ.get("LT_PKG", "org.prismocean.android")  # LT_PKG: a side-by-side install
 def sh(*a): return subprocess.run(["adb", "shell", *a], capture_output=True, text=True).stdout
 def ui():
     sh("uiautomator", "dump", "/sdcard/ui.xml")
@@ -108,7 +108,7 @@ def is_lock(rect):
 def gpt(rect, fx, fy):
     gx, gy, gw, gh = rect; return str(int(gx+gw*fx)), str(int(gy+gh*fy))
 def layer():
-    names = re.findall(r'(SurfaceView\[org\.touchbox[^\]]*\]\(BLAST\)#\d+)', sh("dumpsys", "SurfaceFlinger", "--list"))
+    names = re.findall(r'(SurfaceView\[org\.prismocean[^\]]*\]\(BLAST\)#\d+)', sh("dumpsys", "SurfaceFlinger", "--list"))
     return names[-1] if names else None
 def latency(name):
     out = sh("dumpsys", "SurfaceFlinger", "--latency", f"'{name}'").split("\n")
@@ -119,7 +119,7 @@ def latency(name):
     return sorted(set(rows))
 ap = argparse.ArgumentParser(); ap.add_argument("--no-start", action="store_true"); ap.add_argument("--swipes", type=int, default=6)
 ap.add_argument("--stop", action="store_true"); ap.add_argument("--threads", action="store_true"); ap.add_argument("--boot-only", action="store_true"); ap.add_argument("--idle", type=int, default=0); a = ap.parse_args()
-sh("input", "keyevent", "KEYCODE_WAKEUP"); sh("am", "start", "-n", f"{PKG}/org.touchbox.android.MainActivity"); time.sleep(2)
+sh("input", "keyevent", "KEYCODE_WAKEUP"); sh("am", "start", "-n", f"{PKG}/org.prismocean.android.MainActivity"); time.sleep(2)
 rect = guest_rect()
 if not a.no_start:
     st = state()

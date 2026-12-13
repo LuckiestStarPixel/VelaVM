@@ -19,7 +19,7 @@ import re
 import shlex
 import subprocess
 
-PKG = "org.touchbox.android"
+PKG = "org.prismocean.android"
 
 
 def adb(*args):
