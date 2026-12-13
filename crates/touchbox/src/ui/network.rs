@@ -254,7 +254,7 @@ fn https_dialog(ctx: &egui::Context, p: &theme::Palette) -> bool {
         ui.label(RichText::new(tr!("HTTPS compatibility")).font(theme::title()));
         ui.add_space(4.0);
         for text in [
-            tr!("Old versions of iOS can't connect to many HTTPS websites today. TouchBox gives the emulated device its \
+            tr!("Old versions of iOS can't connect to many HTTPS websites today. VelaVM gives the emulated device its \
              own proxy certificate, then connects to websites using modern TLS and the certificates this computer \
              trusts."),
             tr!("The certificate is trusted only inside the emulated device. This computer's certificate settings stay as \

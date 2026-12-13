@@ -318,7 +318,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     &p,
                     icons::DOWNLOAD,
                     tr!("Export logs"),
-                    tr!("Saves TouchBox's logs and a summary of this computer as a zip, to attach to a problem report"),
+                    tr!("Saves VelaVM's logs and a summary of this computer as a zip, to attach to a problem report"),
                     |ui| {
                         export_logs = widgets::tonal_enabled(
                             ui,
@@ -329,7 +329,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                         .clicked();
                     },
                 );
-                widgets::setting_row(ui, &p, icons::FILE, tr!("Log folder"), tr!("Where TouchBox keeps its logs"), |ui| {
+                widgets::setting_row(ui, &p, icons::FILE, tr!("Log folder"), tr!("Where VelaVM keeps its logs"), |ui| {
                     if widgets::tonal(ui, &p, tr!("Open folder")).clicked() {
                         let dir = app.model.dirs.logs();
                         let _ = std::fs::create_dir_all(&dir);
@@ -352,7 +352,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                             match touchbox_core::paths::set_data_location(Some(&dir)) {
                                 Ok(()) => {
                                     app.data_note = Some(trf!(
-                                        "Devices and settings will move to {} the next time TouchBox starts",
+                                        "Devices and settings will move to {} the next time VelaVM starts",
                                         dir.display()
                                     ))
                                 }
@@ -411,7 +411,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     ui,
                     &p,
                     icons::INFO,
-                    &format!("TouchBox {}", env!("CARGO_PKG_VERSION")),
+                    &format!("VelaVM {}", env!("CARGO_PKG_VERSION")),
                     tr!("Free software under the GNU GPL, version 2 or later"),
                     |ui| {
                         if widgets::tonal(ui, &p, tr!("Source code")).clicked() {
@@ -424,7 +424,7 @@ pub fn show(app: &mut App, ui: &mut Ui) {
                     &p,
                     icons::FILE,
                     tr!("Open source licenses"),
-                    tr!("The components TouchBox includes and their licenses"),
+                    tr!("The components VelaVM includes and their licenses"),
                     |ui| {
                         if widgets::tonal(ui, &p, tr!("View")).clicked() {
                             app.page = Page::Licenses;

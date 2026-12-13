@@ -474,7 +474,7 @@ pub fn window(app: &mut App, ctx: &egui::Context) {
     app.model.gamepads.start();
     let builder = egui::ViewportBuilder::default()
         .with_title(tr!("Controls"))
-        .with_app_id("org.touchbox.TouchBox")
+        .with_app_id("org.velavm.VelaVM")
         .with_inner_size([1240.0, 780.0])
         .with_min_inner_size([900.0, 600.0]);
     ctx.show_viewport_immediate(egui::ViewportId::from_hash_of("controller-window"), builder, |ui, _class| {
@@ -762,7 +762,7 @@ fn controllers_card(app: &mut App, ui: &mut Ui) {
     });
 }
 
-/// Linux: a button that installs TouchBox's udev rule for controllers' motion sensors (with the password prompt),
+/// Linux: a button that installs VelaVM's udev rule for controllers' motion sensors (with the password prompt),
 /// a ? that explains it, and how it went.
 #[cfg(target_os = "linux")]
 fn access_row(c: &mut ControllerUi, p: &theme::Palette, ui: &mut Ui) {
@@ -784,7 +784,7 @@ fn access_row(c: &mut ControllerUi, p: &theme::Palette, ui: &mut Ui) {
         if !done {
             let label = if running { tr!("Waiting for your password…") } else { tr!("Allow access") };
             if widgets::tonal_enabled(ui, p, label, !running)
-                .on_hover_text(tr!("Adds one udev rule so TouchBox can read the motion sensors; asks for your password"))
+                .on_hover_text(tr!("Adds one udev rule so VelaVM can read the motion sensors; asks for your password"))
                 .clicked()
             {
                 let (tx, rx) = std::sync::mpsc::channel();
@@ -844,7 +844,7 @@ fn access_help(app: &mut App, ui: &mut Ui) {
         };
         para(
             ui,
-            tr!("TouchBox reads controllers through SDL, which gets a Switch or PlayStation controller's motion sensors \
+            tr!("VelaVM reads controllers through SDL, which gets a Switch or PlayStation controller's motion sensors \
              from device files that Linux lets only the administrator open unless a rule allows more. Steam installs \
              such a rule; this computer has none that covers this controller."),
         );
@@ -899,7 +899,7 @@ fn sdl_hint() -> &'static str {
     if cfg!(target_os = "linux") {
         "Install your distribution's SDL2 package (libsdl2) and reopen this window. Keyboard bindings work without it."
     } else {
-        "TouchBox couldn't load SDL2. Keyboard bindings work without it."
+        "VelaVM couldn't load SDL2. Keyboard bindings work without it."
     }
 }
 

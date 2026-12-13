@@ -107,11 +107,11 @@ pub struct App {
 /// The GPU the window draws with, read once the window has a GL context (or wgpu adapter).
 static GPU: std::sync::OnceLock<String> = std::sync::OnceLock::new();
 
-/// Open this run's app log (docs/LOGS.md) with what TouchBox and this computer are, and send panics to it too.
+/// Open this run's app log (docs/LOGS.md) with what VelaVM and this computer are, and send panics to it too.
 fn start_logging() {
     let dirs = DataDirs::new(data_root());
     let mut header = format!(
-        "TouchBox {} (commit {}), desktop, {}\n",
+        "VelaVM {} (commit {}), desktop, {}\n",
         env!("CARGO_PKG_VERSION"),
         touchbox_core::COMMIT,
         std::env::consts::OS
@@ -125,7 +125,7 @@ fn start_logging() {
         t.year, t.month, t.day, t.hour, t.minute, t.second
     ));
     if let Err(e) = touchbox_core::logs::start_app_log(&dirs.logs(), &header) {
-        eprintln!("TouchBox couldn't open its log in {}: {e}", dirs.logs().display());
+        eprintln!("VelaVM couldn't open its log in {}: {e}", dirs.logs().display());
     }
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
@@ -161,8 +161,8 @@ fn gpu_name(cc: &eframe::CreationContext) -> Option<String> {
 pub fn run() -> eframe::Result {
     start_logging();
     let viewport = egui::ViewportBuilder::default()
-        .with_title(tr!("TouchBox"))
-        .with_app_id("org.touchbox.TouchBox")
+        .with_title(tr!("VelaVM"))
+        .with_app_id("org.velavm.VelaVM")
         .with_icon(
             eframe::icon_data::from_png_bytes(include_bytes!("../../assets/icon/touchbox.png")).unwrap_or_default(),
         )
@@ -180,7 +180,7 @@ pub fn run() -> eframe::Result {
         ..Default::default()
     };
     eframe::run_native(
-        tr!("TouchBox"),
+        tr!("VelaVM"),
         options,
         Box::new(|cc| {
             if let Some(gpu) = gpu_name(cc) {
@@ -209,11 +209,11 @@ fn ready_app(ctx: &egui::Context) -> App {
     app
 }
 
-/// Ask where to save TouchBox's logs, then save them there in the background (Settings › Diagnostics, and the
+/// Ask where to save VelaVM's logs, then save them there in the background (Settings › Diagnostics, and the
 /// preparation pages).
 pub fn save_logs(app: &mut App) {
     let file = rfd::FileDialog::new()
-        .set_title(tr!("Save TouchBox's logs"))
+        .set_title(tr!("Save VelaVM's logs"))
         .set_file_name(touchbox_model::diagnostics::file_name())
         .add_filter(tr!("Zip archive"), &["zip"])
         .save_file();
@@ -280,11 +280,11 @@ impl eframe::App for Root {
             }
             ui.vertical_centered(|ui| {
                 ui.add_space(ui.available_height() * 0.38);
-                ui.label(RichText::new(tr!("Getting TouchBox ready")).font(theme::headline()));
+                ui.label(RichText::new(tr!("Getting VelaVM ready")).font(theme::headline()));
                 ui.add_space(12.0);
                 match error {
                     Some(e) => {
-                        ui.label(RichText::new(trf!("TouchBox couldn't unpack its files: {e}", e = e)).color(p.error));
+                        ui.label(RichText::new(trf!("VelaVM couldn't unpack its files: {e}", e = e)).color(p.error));
                     }
                     None => {
                         ui.label(
@@ -316,7 +316,7 @@ impl App {
         } else {
             Page::Device
         });
-        // As on Android: a preparation TouchBox closed during comes back ready to run again.
+        // As on Android: a preparation VelaVM closed during comes back ready to run again.
         let mut prepare = prepare::PrepareState::default();
         if let Some(request) = model.interrupted.take() {
             if prepare.resume(request) {
@@ -672,9 +672,9 @@ impl App {
                     let (title, body) = match &preparing {
                         Some(what) => (
                             trf!("Still preparing {what}", what = what),
-                            tr!("Closing TouchBox stops it. You can prepare it again later, and a download picks up where it left off."),
+                            tr!("Closing VelaVM stops it. You can prepare it again later, and a download picks up where it left off."),
                         ),
-                        None => (tr!("Still preparing a device").to_string(), tr!("Closing TouchBox stops it.")),
+                        None => (tr!("Still preparing a device").to_string(), tr!("Closing VelaVM stops it.")),
                     };
                     ui.label(RichText::new(title).font(theme::title()));
                     ui.add_space(4.0);

@@ -233,7 +233,7 @@ fn settings(app: &mut App, ui: &mut Ui, draft: &mut f32, native: f32) {
         ui.label(
             widgets::muted(
                 &p,
-                tr!("Measure again after moving TouchBox to another display or changing its resolution. Display scaling \
+                tr!("Measure again after moving VelaVM to another display or changing its resolution. Display scaling \
                  and zoom are allowed for."),
             )
             .size(12.5),

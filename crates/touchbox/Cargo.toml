@@ -1,6 +1,6 @@
 [package]
 name = "touchbox"
-description = "TouchBox: classic iPhone OS and iOS on your computer, in an iOS 6 styled window"
+description = "VelaVM: run classic mobile systems on your computer in a virtual machine"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

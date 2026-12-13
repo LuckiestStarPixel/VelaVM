@@ -44,13 +44,13 @@ pub fn show(app: &mut App, ui: &mut Ui, step: Step) {
                 p.on_primary,
             );
             ui.add_space(16.0);
-            ui.label(RichText::new(tr!("Welcome to TouchBox")).font(theme::headline()));
+            ui.label(RichText::new(tr!("Welcome to VelaVM")).font(theme::headline()));
             ui.add_space(6.0);
             ui.label(
                 widgets::muted(&p, tr!("Classic iPod touch and iPhone software, running on your computer.")).size(15.0),
             );
             ui.add_space(22.0);
-            ui.label(RichText::new(tr!("To start you need an iOS version for it to run. TouchBox downloads one from Apple's archive and prepares it for you, or uses an IPSW you already have.")));
+            ui.label(RichText::new(tr!("To start you need an iOS version for it to run. VelaVM downloads one from Apple's archive and prepares it for you, or uses an IPSW you already have.")));
             ui.add_space(22.0);
             if widgets::primary(ui, &p, tr!("Get started")).clicked() {
                 super::prepare::open(app);

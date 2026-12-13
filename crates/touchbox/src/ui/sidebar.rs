@@ -36,7 +36,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
             // Brand: the name alone, in the serif-less weight iOS used for app titles.
             ui.horizontal(|ui| {
                 ui.add_space(2.0);
-                ui.label(RichText::new(tr!("TouchBox")).size(19.0).family(theme::semibold()).color(p.on_chrome));
+                ui.label(RichText::new(tr!("VelaVM")).size(19.0).family(theme::semibold()).color(p.on_chrome));
             });
             ui.add_space(18.0);
             ui.label(RichText::new(tr!("DEVICES")).font(theme::label()).color(p.on_surface_variant));

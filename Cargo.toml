@@ -1,4 +1,4 @@
-# One build for the TouchBox desktop app on Linux, Windows and macOS: `cargo build --release`.
+# One build for the VelaVM desktop app on Linux, Windows and macOS: `cargo build --release`.
 # See docs/DESKTOP.md for the layout and how to build, run and package it.
 [workspace]
 resolver = "3"

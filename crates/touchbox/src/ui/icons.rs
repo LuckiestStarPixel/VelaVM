@@ -42,3 +42,5 @@ pub const WIFI: &str = "\u{E4EA}";
 pub const ROTATE: &str = "\u{E038}";
 pub const MICROPHONE: &str = "\u{E326}";
 pub const GAUGE: &str = "\u{E628}";
+pub const MAGNIFYING_PLUS: &str = "\u{E328}";
+pub const MAGNIFYING_MINUS: &str = "\u{E32A}";

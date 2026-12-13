@@ -1,18 +1,20 @@
 <p align="center">
-  <img src="art/logo/touchbox-logo.svg" alt="TouchBox" width="720">
+  <img src="art/logo/touchbox-logo.svg" alt="VelaVM" width="720">
 </p>
 
-# TouchBox
+# VelaVM
 
 [English](README.md) | **简体中文**
 
-TouchBox 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone OS 与 iOS。它是独立的程序，从 [LightTouch](https://github.com/blake-lucas/LightTouch) 与 [Light Touch for Mac](https://github.com/samhenrigold/LightTouchMac) 发展而来，并沿用它们共享的 [qemu-ios 引擎](https://github.com/blake-lucas/qemu-ios) 与许可证。
+> **更名**：VelaVM 是本项目的新名称，原名 TouchBox。为保持兼容，仓库地址与内部数据目录名仍为 `TouchBox`。
+
+VelaVM 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone OS 与 iOS。它是独立的程序，从 [LightTouch](https://github.com/blake-lucas/LightTouch) 与 [Light Touch for Mac](https://github.com/samhenrigold/LightTouchMac) 发展而来，并沿用它们共享的 [qemu-ios 引擎](https://github.com/blake-lucas/qemu-ios) 与许可证。
 
 界面可以是你喜欢的样子：在**设置 › 显示 › 风格**里切换带光泽的 iOS 6 拟物外观（细条纹背景、立体控件）和 iOS 7 扁平外观，深色浅色均可。界面支持英文与简体中文，默认跟随电脑的系统语言，也可在**设置 › 显示 › 语言**里手动切换。
 
-桌面版同一套程序可用于 Linux、Windows 和 macOS；Android 有独立的触屏界面。每个版本都能用 Apple 的 IPSW 为你自动准备设备：选择机型和 iOS 版本，TouchBox 会下载并完成准备。每台设备各自保存自己的存储。默认的数据目录是程序旁边的 `data`，可以在**设置 › 设备 › 数据目录**里改到别处。
+桌面版同一套程序可用于 Linux、Windows 和 macOS；Android 有独立的触屏界面。每个版本都能用 Apple 的 IPSW 为你自动准备设备：选择机型和 iOS 版本，VelaVM 会下载并完成准备。每台设备各自保存自己的存储。默认的数据目录是程序旁边的 `data`，可以在**设置 › 设备 › 数据目录**里改到别处。
 
-[下载最新版本](https://github.com/LuckiestStarPixel/TouchBox/releases/latest)。TouchBox 仍在早期阶段，版本之间可能有较大变化。Android 平台测试得最多。
+[下载最新版本](https://github.com/LuckiestStarPixel/TouchBox/releases/latest)。VelaVM 仍在早期阶段，版本之间可能有较大变化。Android 平台测试得最多。
 
 ## 当前平台
 
@@ -35,17 +37,17 @@ TouchBox 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone O
 | iPhone 4 | 4.2.1、4.3.5、6.1.3 | **已测试** |
 | iPad | 5.1.1 | **已测试** |
 | iPod touch 1G、初代 iPhone | iPhone OS 1 | **尚无法启动**：准备完成后停留在白屏。 |
-| [固件目录](Portable/firmware/firmware-catalog.json) 中的其他机型 | 最高 iOS 7 | 可以尝试准备；尚未在 TouchBox 上验证。[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) 记录了已经运行过的组合。 |
+| [固件目录](Portable/firmware/firmware-catalog.json) 中的其他机型 | 最高 iOS 7 | 可以尝试准备；尚未在 VelaVM 上验证。[docs/COMPATIBILITY.md](docs/COMPATIBILITY.md) 记录了已经运行过的组合。 |
 
 ## 快速开始
 
-在 Android 上安装 APK，或在电脑上解压对应构建，然后选择 **Get started**（开始）。选择机型和 iOS 版本后，TouchBox 会下载 iOS 并完成准备（iPod touch 2G + iOS 3.1.3 大约需要一分钟）。你不需要自备任何文件；如果你已经有 IPSW，也可以直接选择它而不下载。iPod touch 1G、2G 和初代 iPhone 还需要引导文件（boot ROM），TouchBox 会自动下载。文件的具体来源见 [docs/ASSETS.md](docs/ASSETS.md)。
+在 Android 上安装 APK，或在电脑上解压对应构建，然后选择 **Get started**（开始）。选择机型和 iOS 版本后，VelaVM 会下载 iOS 并完成准备（iPod touch 2G + iOS 3.1.3 大约需要一分钟）。你不需要自备任何文件；如果你已经有 IPSW，也可以直接选择它而不下载。iPod touch 1G、2G 和初代 iPhone 还需要引导文件（boot ROM），VelaVM 会自动下载。文件的具体来源见 [docs/ASSETS.md](docs/ASSETS.md)。
 
 随后启动设备。使用屏幕上的 Home、睡眠/唤醒和音量按键，用 **Stop** 正常关闭 iOS。每台设备各自保存存储，已准备好的系统本身不会被改动。这些数据默认放在程序旁边的 `data` 文件夹里，解压即用的副本因此会把设备一起带走；在**设置 › 设备 › 数据文件夹**里可以改到别处（下次启动生效）。如果程序装在无法写入的位置（例如 Program Files），则会改用 `%LOCALAPPDATA%\TouchBox\App`。
 
 全屏时同样会画出与窗口一致的设备机身和 Home 键，按键条停靠在机身下方，不会遮住 iOS 自己的底栏。**Ctrl+Shift+H**（或 **F12**）是老板键：按下立刻隐藏窗口并暂停模拟器，从任务栏恢复窗口后自动继续。
 
-在电脑上，鼠标就是你的手指：点击是轻点，拖动是滑动。拖动时按住 Alt（Mac 上为 Option）可用两指捏合或旋转，再加 Shift 可让两指一起移动。直接打字会输入到 iOS 里（经由 TouchBox 的客户机代理，效果等同于点击输入框后键入），退格、回车与粘贴同样有效。**Ctrl+H** 是 Home，**Ctrl+P** 是睡眠/唤醒，**Ctrl+加号** 和 **Ctrl+减号** 调节音量，方向键用于倾斜设备以游玩重力感应游戏。**Ctrl + 滚轮**、**Ctrl+=** 与 **Ctrl+−** 可以放大或缩小设备与屏幕（也可在**设置 › 显示 › 显示大小**里调整），**Ctrl+0** 恢复适配大小。“设置”旁的 **?** 按钮列出了全部快捷键。左侧设备列表保存你准备好的所有设备，书包按钮打开经典商店，全屏、横屏旋转、截图和性能浮层都只需一次点击。
+在电脑上，鼠标就是你的手指：点击是轻点，拖动是滑动。拖动时按住 Alt（Mac 上为 Option）可用两指捏合或旋转，再加 Shift 可让两指一起移动。直接打字会输入到 iOS 里（经由 VelaVM 的客户机代理，效果等同于点击输入框后键入），退格、回车与粘贴同样有效。**Ctrl+H** 是 Home，**Ctrl+P** 是睡眠/唤醒，**Ctrl+加号** 和 **Ctrl+减号** 调节音量，方向键用于倾斜设备以游玩重力感应游戏。**Ctrl + 滚轮**、**Ctrl+=** 与 **Ctrl+−** 可以放大或缩小设备与屏幕（也可在**设置 › 显示 › 显示大小**里调整），**Ctrl+0** 恢复适配大小。“设置”旁的 **?** 按钮列出了全部快捷键。左侧设备列表保存你准备好的所有设备，书包按钮打开经典商店，全屏、横屏旋转、截图和性能浮层都只需一次点击。
 
 **设置 › 网络** 可为 iOS 提供网络访问（Android 与电脑均支持）：使用你自己的网络，或使用 Internet Archive 的 Wayback Machine 并选择某个日期，让网页回到那个 iOS 版本的年代。该功能默认关闭，开启后立即生效，设备运行中也可以修改。
 
@@ -70,14 +72,14 @@ TouchBox 在 **Android、Linux、Windows 和 macOS** 上运行经典的 iPhone O
 
 ## 镜像（可选）
 
-TouchBox 会从 Apple 与 ipsw.me 获取固件目录，从 legacystore.app 获取经典商店内容，并从 GitHub 获取越狱所需文件。所有下载都会先直连，只有直连失败时才需要镜像。请把变量指向你信任的镜像站，程序没有内置镜像。
+VelaVM 会从 Apple 与 ipsw.me 获取固件目录，从 legacystore.app 获取经典商店内容，并从 GitHub 获取越狱所需文件。所有下载都会先直连，只有直连失败时才需要镜像。请把变量指向你信任的镜像站，程序没有内置镜像。
 
 - `TOUCHBOX_MIRROR`：加在完整 GitHub 地址前面的前缀，适用于 `github.com`、`raw.githubusercontent.com`、`codeload.github.com` 与 `objects.githubusercontent.com`。
 - `TOUCHBOX_ARCHIVE_MIRROR`：同样的前缀，用于 `archive.org` 的站点——经典商店的不少下载会重定向到 `ia*.us.archive.org`。
 
 ## 许可证与致谢
 
-TouchBox 是自由软件，采用 GPL 第 2 版或（由你选择）任何更高版本；见 [LICENSE](LICENSE)。TouchBox 由 LightTouch 发展而来，因此随附 LightTouch 的许可证与署名——见 [LICENSE-LightTouch](LICENSE-LightTouch)，应用内的“设置 › 许可证”也会以 “LightTouch-LICENSE” 显示。上游的作者身份与许可证均予以保留。
+VelaVM 是自由软件，采用 GPL 第 2 版或（由你选择）任何更高版本；见 [LICENSE](LICENSE)。VelaVM 由 LightTouch 发展而来，因此随附 LightTouch 的许可证与署名——见 [LICENSE-LightTouch](LICENSE-LightTouch)，应用内的“设置 › 许可证”也会以 “LightTouch-LICENSE” 显示。上游的作者身份与许可证均予以保留。
 
 本项目建立在 [LightTouchMac](https://github.com/samhenrigold/LightTouchMac)、
 [qemu-ios](https://github.com/samhenrigold/qemu-ios)、
@@ -87,4 +89,4 @@ TouchBox 是自由软件，采用 GPL 第 2 版或（由你选择）任何更高
 上游 usbmuxd 分支、iBoot32Patcher、FFmpeg、GLib、libslirp、PCRE2、pixman、
 OpenSSL、egui 以及各应用许可页中列出的 Rust crate 之上。请保留每个包的许可与来源声明。
 
-iPhone、iPod touch 和 iPad 是 Apple Inc. 的商标。TouchBox 与 Apple 无隶属关系。
+iPhone、iPod touch 和 iPad 是 Apple Inc. 的商标。VelaVM 与 Apple 无隶属关系。

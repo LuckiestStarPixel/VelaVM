@@ -34,7 +34,7 @@ pub struct PrepareState {
 }
 
 impl PrepareState {
-    /// Set up to run `request` again (one TouchBox closed during): its choices, at the IPSW step, saying why.
+    /// Set up to run `request` again (one VelaVM closed during): its choices, at the IPSW step, saying why.
     pub fn resume(&mut self, request: PrepareRequest) -> bool {
         let Some(firmware) = Catalog::get().find(&request.firmware_id) else { return false };
         self.product = Some(firmware.product_type.clone());
@@ -47,9 +47,9 @@ impl PrepareState {
         self.name = request.name.unwrap_or_default();
         self.jailbreak = request.jailbreak;
         self.error = Some(if self.ipsw_file.is_none() {
-            tr!("TouchBox closed before this preparation finished. Prepare it again; its download picks up where it left off").to_string()
+            tr!("VelaVM closed before this preparation finished. Prepare it again; its download picks up where it left off").to_string()
         } else {
-            tr!("TouchBox closed before this preparation finished. Prepare it again.").to_string()
+            tr!("VelaVM closed before this preparation finished. Prepare it again.").to_string()
         });
         self.step = Step::Files;
         true
@@ -140,7 +140,7 @@ fn device_step(app: &mut App, ui: &mut Ui) {
     let groups = Catalog::get().devices();
     let (tested, untested): (Vec<&DeviceGroup>, Vec<&DeviceGroup>) =
         groups.iter().partition(|g| !g.tested().is_empty());
-    for (title, list) in [(tr!("Tested on TouchBox"), tested), (tr!("Not tested on TouchBox yet"), untested)] {
+    for (title, list) in [(tr!("Tested on VelaVM"), tested), (tr!("Not tested on VelaVM yet"), untested)] {
         if list.is_empty() {
             continue;
         }
@@ -228,9 +228,9 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         ui,
         &trf!("{}, iOS {}", name, firmware.label()),
         if rom.is_some() {
-            tr!("TouchBox needs Apple's stock IPSW for this version, and the device's boot file.")
+            tr!("VelaVM needs Apple's stock IPSW for this version, and the device's boot file.")
         } else {
-            tr!("TouchBox needs Apple's stock IPSW for this version.")
+            tr!("VelaVM needs Apple's stock IPSW for this version.")
         },
         |app| app.prepare.step = Step::Version,
     );
@@ -400,7 +400,7 @@ fn files_step(app: &mut App, ui: &mut Ui) {
         widgets::muted(
             &p,
             trf!(
-                "Preparing runs on this computer, takes {time} and needs about {space} free. It shows in the device list while it runs. TouchBox's guest tools are added for you.",
+                "Preparing runs on this computer, takes {time} and needs about {space} free. It shows in the device list while it runs. VelaVM's guest tools are added for you.",
                 time = time,
                 space = space
             ),
@@ -501,7 +501,7 @@ fn progress_step(app: &mut App, ui: &mut Ui) {
             ui.add_space(14.0);
             ui.label(widgets::muted(
                 &p,
-                tr!("You can use the rest of TouchBox while this runs. Keep it open until it finishes."),
+                tr!("You can use the rest of VelaVM while this runs. Keep it open until it finishes."),
             ));
             ui.add_space(12.0);
             if widgets::text_button(ui, &p, tr!("Cancel")).clicked() {

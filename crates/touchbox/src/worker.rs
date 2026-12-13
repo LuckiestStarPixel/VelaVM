@@ -210,7 +210,7 @@ fn run(
                 std::thread::sleep(Duration::from_millis(250));
             }
             Err(e) if e.is(sys::LT_BUSY) => {
-                return Err("This device is still in use by another TouchBox session. Stop it there, or wait \
+                return Err("This device is still in use by another VelaVM session. Stop it there, or wait \
                             for it to finish shutting down."
                     .into());
             }
