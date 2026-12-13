@@ -43,3 +43,7 @@ scripts/build.env
 
 # Logo renders: the SVG sources are tracked, the PNG previews are generated
 art/logo/preview/
+
+# Windows reserved-name artifacts and editor lock files
+/CON
+.~lock.*#
